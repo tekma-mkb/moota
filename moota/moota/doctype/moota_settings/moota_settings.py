@@ -34,7 +34,7 @@ def add_bank_accounts(accounts):
 				"bank_id": account.get("bank_id"),
 				"account_number": account.get("account_number"),
 				"account_name": account.get("atas_nama"),
-				"balance": abs(account.get("balance")),
+				"balance": safe_abs(account.get("balance")),
 				"bank_type": account.get("bank_type"),
 				"bank_icon": account.get("icon"),
 				"bank": account.get("label"),
@@ -117,7 +117,12 @@ def new_bank_transaction(transaction, bank_account):
 		result.append(frappe.get_doc(MOOTA_BANK_TRANSACTION, exist_transaction).name)
 	return result
 
-
+def safe_abs(val):
+    try:
+        return abs(float(val))
+    except (TypeError, ValueError):
+        return None
+		
 @frappe.whitelist()
 def enqueue_synchronization():
 	accounts = frappe.get_all(
