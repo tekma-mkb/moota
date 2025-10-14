@@ -1,0 +1,63 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2025-07-27 19:05:04.389243",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "update_to_bank_accounttransaction",
+  "api_token",
+  "base_url",
+  "sync_time"
+ ],
+ "fields": [
+  {
+   "fieldname": "base_url",
+   "fieldtype": "Data",
+   "label": "Base URl",
+   "options": "URL"
+  },
+  {
+   "fieldname": "api_token",
+   "fieldtype": "Password",
+   "label": "API Token"
+  },
+  {
+   "default": "0",
+   "fieldname": "update_to_bank_accounttransaction",
+   "fieldtype": "Check",
+   "label": "Update To Bank Account/Transaction"
+  },
+  {
+   "fieldname": "sync_time",
+   "fieldtype": "Timer",
+   "label": "Sync Every",
+   "options": "5 Minutes\n15 Minutes\n30 Minutes\n1 Hour\n2 Hours\n4 Hours\n8 Hours"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "issingle": 1,
+ "links": [],
+ "modified": "2025-08-14 19:10:54.587695",
+ "modified_by": "Administrator",
+ "module": "Moota",
+ "name": "Moota Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

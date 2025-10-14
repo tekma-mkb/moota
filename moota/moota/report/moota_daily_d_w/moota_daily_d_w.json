@@ -1,0 +1,29 @@
+{
+ "add_total_row": 0,
+ "add_translate_data": 0,
+ "columns": [],
+ "creation": "2025-08-13 22:08:20.311655",
+ "disabled": 0,
+ "docstatus": 0,
+ "doctype": "Report",
+ "filters": [],
+ "idx": 0,
+ "is_standard": "Yes",
+ "letterhead": null,
+ "modified": "2025-08-13 22:31:32.167304",
+ "modified_by": "Administrator",
+ "module": "Moota",
+ "name": "Moota Daily D-W",
+ "owner": "Administrator",
+ "prepared_report": 0,
+ "query": "SELECT\n    DATE_FORMAT(trx_datetime, '%%d/%%m/%%Y') AS trx_date,\n    ROUND(SUM(CASE WHEN type = 'Deposit' THEN amount ELSE 0 END), 2) AS Deposit,\n    ROUND(SUM(CASE WHEN type = 'Withdraw' THEN amount ELSE 0 END), 2) AS Withdraw\nFROM `tabMoota Bank Transaction`\nWHERE trx_datetime >= CURDATE() - INTERVAL 0 DAY\nGROUP BY DATE(trx_datetime)\nORDER BY DATE(trx_datetime) ASC",
+ "ref_doctype": "Moota Bank Transaction",
+ "report_name": "Moota Daily D-W",
+ "report_type": "Query Report",
+ "roles": [
+  {
+   "role": "System Manager"
+  }
+ ],
+ "timeout": 0
+}

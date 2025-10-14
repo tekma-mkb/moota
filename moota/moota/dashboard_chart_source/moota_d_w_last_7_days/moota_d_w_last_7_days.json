@@ -1,0 +1,13 @@
+{
+ "creation": "2025-08-13 21:24:58.470110",
+ "docstatus": 0,
+ "doctype": "Dashboard Chart Source",
+ "idx": 0,
+ "modified": "2025-08-13 21:24:58.470110",
+ "modified_by": "Administrator",
+ "module": "Moota",
+ "name": "Moota D-W Last 7 Days",
+ "owner": "Administrator",
+ "source_name": "Moota D-W Last 7 Days",
+ "timeseries": 0
+}

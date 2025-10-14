@@ -26,7 +26,10 @@ app_license = "mit"
 
 # include js, css files in header of desk.html
 # app_include_css = "/assets/moota/css/moota.css"
-# app_include_js = "/assets/moota/js/moota.js"
+app_include_js = [
+    "/assets/moota/js/timer.js",
+    "/assets/moota/js/number_card_currency.js"
+]
 
 # include js, css files in header of web template
 # web_include_css = "/assets/moota/css/moota.css"
@@ -43,7 +46,10 @@ app_license = "mit"
 # page_js = {"page" : "public/js/file.js"}
 
 # include js in doctype views
-# doctype_js = {"doctype" : "public/js/doctype.js"}
+doctype_js = {
+    "Journal Entry" : "public/js/moota_entry.js",
+    "Payment Entry": "public/js/moota_entry.js"
+}
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
@@ -130,41 +136,53 @@ app_license = "mit"
 # Override standard doctype classes
 
 # override_doctype_class = {
-# 	"ToDo": "custom_app.overrides.CustomToDo"
+# 	"Bank Statement Import": "moota.overrides.bank_statement_import.BankStatementImport"
 # }
 
 # Document Events
 # ---------------
 # Hook on document methods and events
 
-# doc_events = {
+doc_events = {
 # 	"*": {
 # 		"on_update": "method",
 # 		"on_cancel": "method",
 # 		"on_trash": "method"
 # 	}
-# }
+    "Journal Entry": {
+        "on_submit": "moota.moota.doctype.moota_bank_transaction.moota_bank_transaction.update_allocated_on_submit",
+        "on_cancel": "moota.moota.doctype.moota_bank_transaction.moota_bank_transaction.update_allocated_on_cancel"
+        # "on_update": "moota.moota.doctype.moota_bank_transaction.moota_bank_transaction.remove_moota_transactio_field",
+        # or "on_submit": "your_app.your_module.journal_entry.on_submit"
+    },
+    "Payment Entry": {
+        "on_submit": "moota.moota.doctype.moota_bank_transaction.moota_bank_transaction.update_allocated_on_submit",
+        "on_cancel": "moota.moota.doctype.moota_bank_transaction.moota_bank_transaction.update_allocated_on_cancel"
+        # "on_update": "moota.moota.doctype.moota_bank_transaction.moota_bank_transaction.remove_moota_transactio_field",
+        # or "on_submit": "your_app.your_module.journal_entry.on_submit"
+    }
+}
 
 # Scheduled Tasks
 # ---------------
 
-# scheduler_events = {
-# 	"all": [
-# 		"moota.tasks.all"
-# 	],
-# 	"daily": [
-# 		"moota.tasks.daily"
-# 	],
-# 	"hourly": [
-# 		"moota.tasks.hourly"
-# 	],
-# 	"weekly": [
-# 		"moota.tasks.weekly"
-# 	],
-# 	"monthly": [
-# 		"moota.tasks.monthly"
-# 	],
-# }
+scheduler_events = {
+	"all": [
+		"moota.moota.doctype.moota_settings.moota_settings.enqueue_synchronization"
+    ],
+	# "daily": [
+	# 	"moota.tasks.daily"
+	# ],
+	# "hourly": [
+	# 	"moota.tasks.hourly"
+	# ],
+	# "weekly": [
+	# 	"moota.tasks.weekly"
+	# ],
+	# "monthly": [
+	# 	"moota.tasks.monthly"
+	# ],
+}
 
 # Testing
 # -------
@@ -242,3 +260,15 @@ app_license = "mit"
 # 	"Logging DocType Name": 30  # days to retain logs
 # }
 
+
+fixtures = [
+    # "Bank Account"
+    {
+        "dt": "Custom Field",
+        "filters": [
+            ["dt", "in", ["Bank Account", "Journal Entry", "Payment Entry"]],
+            # ["fieldname", "in", ["mota_bank_id", "mota_last_update", "moota_integrations_section"]],
+            # ["fieldname", "=",  "moota_bank_id"]
+        ]
+    }
+]

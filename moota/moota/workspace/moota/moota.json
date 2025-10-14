@@ -1,0 +1,94 @@
+{
+ "charts": [
+  {
+   "chart_name": "Moota D-W Last 7 Days",
+   "label": "Last 7 Days"
+  }
+ ],
+ "content": "[{\"id\":\"nEc-2zIvEi\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\">Moota</span>\",\"col\":10}},{\"id\":\"GSXtnTNFdq\",\"type\":\"custom_block\",\"data\":{\"custom_block_name\":\"Sync\",\"col\":2}},{\"id\":\"Abx9mNMGbK\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Need Validation\",\"col\":3}},{\"id\":\"Y07-AoRvw1\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Unjournal\",\"col\":3}},{\"id\":\"_AJomJT8ln\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"UNJOURNAL AMOUNT\",\"col\":3}},{\"id\":\"rb2LJqrD0W\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Balance\",\"col\":3}},{\"id\":\"NVWb_gcfoA\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Last 7 Days\",\"col\":8}},{\"id\":\"BpOz8EH4DA\",\"type\":\"quick_list\",\"data\":{\"quick_list_name\":\"Last Transaction\",\"col\":4}},{\"id\":\"zMJ-SkSzhk\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Mutasi\",\"col\":3}},{\"id\":\"NtbF6mot7m\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Akun\",\"col\":3}},{\"id\":\"sZAl4UHKP4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Reconcil Tool\",\"col\":3}},{\"id\":\"LLzDgijxVF\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Settings\",\"col\":3}}]",
+ "creation": "2025-07-29 16:54:45.546679",
+ "custom_blocks": [
+  {
+   "custom_block_name": "Sync",
+   "label": "Sync"
+  }
+ ],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "",
+ "idx": 0,
+ "indicator_color": "",
+ "is_hidden": 0,
+ "label": "Moota",
+ "links": [],
+ "modified": "2025-08-27 16:41:50.846207",
+ "modified_by": "Administrator",
+ "module": "Moota",
+ "name": "Moota",
+ "number_cards": [
+  {
+   "label": "UNJOURNAL AMOUNT",
+   "number_card_name": "Moota Amount Unjournal"
+  },
+  {
+   "label": "Need Validation",
+   "number_card_name": "Moota Transaction Need Validate"
+  },
+  {
+   "label": "Unjournal",
+   "number_card_name": "Moota Transaction Unjournal"
+  },
+  {
+   "label": "Balance",
+   "number_card_name": "Moota Account Balance"
+  }
+ ],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [
+  {
+   "document_type": "Moota Bank Transaction",
+   "label": "Last Transaction",
+   "quick_list_filter": "[]"
+  }
+ ],
+ "roles": [],
+ "sequence_id": 28.0,
+ "shortcuts": [
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Mutasi",
+   "link_to": "Moota Bank Transaction",
+   "stats_filter": "[]",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Reconcil Tool",
+   "link_to": "Moota Bank Statement Import",
+   "stats_filter": "[]",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Akun",
+   "link_to": "Moota Bank Account",
+   "stats_filter": "[]",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Settings",
+   "link_to": "Moota Settings",
+   "type": "DocType"
+  }
+ ],
+ "title": "Moota"
+}

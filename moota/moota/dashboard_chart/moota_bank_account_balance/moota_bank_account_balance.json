@@ -1,0 +1,39 @@
+{
+ "based_on": "",
+ "chart_name": "Moota Bank Account Balance",
+ "chart_type": "Report",
+ "creation": "2025-08-13 20:39:23.782028",
+ "currency": "IDR",
+ "docstatus": 0,
+ "doctype": "Dashboard Chart",
+ "document_type": "",
+ "dynamic_filters_json": "{}",
+ "filters_json": "{}",
+ "group_by_type": "Count",
+ "idx": 0,
+ "is_public": 0,
+ "is_standard": 1,
+ "modified": "2025-08-13 20:39:23.782028",
+ "modified_by": "Administrator",
+ "module": "Moota",
+ "name": "Moota Bank Account Balance",
+ "number_of_groups": 0,
+ "owner": "Administrator",
+ "parent_document_type": "",
+ "report_name": "Moota Bank Account Balance",
+ "roles": [],
+ "show_values_over_chart": 0,
+ "source": "",
+ "time_interval": "Yearly",
+ "timeseries": 0,
+ "timespan": "Last Year",
+ "type": "Pie",
+ "use_report_chart": 0,
+ "value_based_on": "",
+ "x_field": "name",
+ "y_axis": [
+  {
+   "y_field": "balance"
+  }
+ ]
+}

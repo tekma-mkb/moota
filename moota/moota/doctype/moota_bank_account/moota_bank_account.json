@@ -1,0 +1,117 @@
+{
+ "actions": [],
+ "autoname": "format:{bank}-{account_number}",
+ "creation": "2025-07-27 19:32:27.460515",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "is_active",
+  "bank",
+  "account_name",
+  "account_number",
+  "balance",
+  "last_integration",
+  "column_break_elqx",
+  "bank_type",
+  "bank_id",
+  "bank_icon"
+ ],
+ "fields": [
+  {
+   "fieldname": "bank_type",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "bank_type"
+  },
+  {
+   "fieldname": "bank",
+   "fieldtype": "Data",
+   "label": "Bank",
+   "read_only": 1
+  },
+  {
+   "fieldname": "balance",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Balance",
+   "options": "Company:company:default_currency",
+   "precision": "2"
+  },
+  {
+   "fieldname": "column_break_elqx",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "bank_id",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "bank_id",
+   "unique": 1
+  },
+  {
+   "fieldname": "account_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Nama Rekening",
+   "read_only": 1
+  },
+  {
+   "fieldname": "account_number",
+   "fieldtype": "Data",
+   "label": "Nomor Rekening",
+   "read_only": 1
+  },
+  {
+   "fieldname": "bank_icon",
+   "fieldtype": "Image",
+   "hidden": 1,
+   "label": "bank_logo"
+  },
+  {
+   "default": "0",
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "label": "Is Active"
+  },
+  {
+   "fieldname": "last_integration",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Last Integration"
+  }
+ ],
+ "grid_page_length": 50,
+ "icon": "bank_icon",
+ "links": [
+  {
+   "link_doctype": "Moota Bank Transaction",
+   "link_fieldname": "bank_account"
+  }
+ ],
+ "modified": "2025-08-14 10:24:34.554340",
+ "modified_by": "Administrator",
+ "module": "Moota",
+ "name": "Moota Bank Account",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "read_only": 1,
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "account_name"
+}
