@@ -30,7 +30,7 @@
   },
   {
    "fieldname": "sync_time",
-   "fieldtype": "Timer",
+   "fieldtype": "Select",
    "label": "Sync Every",
    "options": "5 Minutes\n15 Minutes\n30 Minutes\n1 Hour\n2 Hours\n4 Hours\n8 Hours"
   }
