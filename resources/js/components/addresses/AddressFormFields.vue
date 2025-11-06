@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { Address } from '@/types';
+import InputField from "@/components/InputField.vue"
 
 type CustomerOption = {
     id: number;
@@ -49,39 +49,24 @@ const resolveError = (key: string): string | undefined => {
             </div>
 
             <div class="grid gap-6 md:grid-cols-2">
-                <div class="grid gap-2">
-                    <Label for="title">Title</Label>
-                    <Input id="title" name="title" :default-value="address?.title ?? ''" autocomplete="off"
-                        placeholder="Head office, Warehouse A, etc." required />
-                    <InputError :message="resolveError('title')" />
-                </div>
+                <InputField name="title" label="Title" required
+                    :default-value="address?.title ?? ''" placeholder="Head office, Warehouse A, etc."
+                    autocomplete="off" :error-message="resolveError('title')" />
 
-                <div class="grid gap-2">
-                    <Label for="type">Type</Label>
-                    <Input id="type" name="type" :default-value="address?.type ?? ''" autocomplete="off"
-                        placeholder="Billing, Shipping, Pickup..." required />
-                    <InputError :message="resolveError('type')" />
-                </div>
+                <InputField name="type" label="Type" required
+                    :default-value="address?.type ?? ''" placeholder="Billing, Shipping, Pickup..."
+                    autocomplete="off" :error-message="resolveError('type')" />
             </div>
 
             <div class="grid gap-6 md:grid-cols-3">
-                <div class="grid gap-2">
-                    <Label>District</Label>
-                    <Input :default-value="props.address?.district ?? ''" name="district" class="bg-muted/40" />
-                    <InputError :message="resolveError('district')" />
-                </div>
+                <InputField name="district" label="District" class="bg-muted/40"
+                    :default-value="props.address?.district ?? ''" :error-message="resolveError('district')" />
 
-                <div class="grid gap-2">
-                    <Label>City / Regency</Label>
-                    <Input :default-value="props.address?.city ?? ''" class="bg-muted/40" name="city" />
-                    <InputError :message="resolveError('city')" />
-                </div>
+                <InputField name="city" label="City / Regency" class="bg-muted/40"
+                    :default-value="props.address?.city ?? ''" :error-message="resolveError('city')" />
 
-                <div class="grid gap-2">
-                    <Label>Province</Label>
-                    <Input :default-value="props.address?.province ?? ''" class="bg-muted/40" name="province" />
-                    <InputError :message="resolveError('province')" />
-                </div>
+                <InputField name="province" label="Province" class="bg-muted/40"
+                    :default-value="props.address?.province ?? ''" :error-message="resolveError('province')" />
             </div>
 
             <div class="grid gap-2">
@@ -106,26 +91,17 @@ const resolveError = (key: string): string | undefined => {
                 </div>
             </div>
 
-            <div class="grid gap-2">
-                <Label for="contact_name">Contact name</Label>
-                <Input id="contact_name" name="contact_name" :default-value="address?.contact_name ?? ''"
-                    autocomplete="off" placeholder="Contact person" required />
-                <InputError :message="resolveError('contact_name')" />
-            </div>
+            <InputField name="contact_name" label="Contact name" required
+                :default-value="address?.contact_name ?? ''" placeholder="Contact person" autocomplete="off"
+                :error-message="resolveError('contact_name')" />
 
-            <div class="grid gap-2">
-                <Label for="contact_phone">Contact phone</Label>
-                <Input id="contact_phone" name="contact_phone" :default-value="address?.contact_phone ?? ''"
-                    autocomplete="tel" placeholder="Contact phone number" required />
-                <InputError :message="resolveError('contact_phone')" />
-            </div>
+            <InputField name="contact_phone" label="Contact phone" required
+                :default-value="address?.contact_phone ?? ''" placeholder="Contact phone number"
+                autocomplete="tel" :error-message="resolveError('contact_phone')" />
 
-            <div class="grid gap-2">
-                <Label for="notes">Notes</Label>
-                <Input id="notes" name="notes" :default-value="address?.notes ?? ''" autocomplete="off"
-                    placeholder="Notes for courier or internal use" required />
-                <InputError :message="resolveError('notes')" />
-            </div>
+            <InputField name="notes" label="Notes" required
+                :default-value="address?.notes ?? ''" placeholder="Notes for courier or internal use"
+                autocomplete="off" :error-message="resolveError('notes')" />
         </div>
 
         <!-- <div class="hidden"> -->
