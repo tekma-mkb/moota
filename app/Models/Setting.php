@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 use JsonException;
 
 class Setting extends Model
@@ -15,6 +16,7 @@ class Setting extends Model
     public const DATA_TYPE_BOOLEAN = 'boolean';
     public const DATA_TYPE_DECIMAL = 'decimal';
     public const DATA_TYPE_JSON = 'json';
+    public const DATA_TYPE_ARRAY = 'array';
 
     /**
      * Mass assignable attributes.
@@ -38,6 +40,7 @@ class Setting extends Model
         self::DATA_TYPE_BOOLEAN => ['boolean'],
         self::DATA_TYPE_DECIMAL => ['numeric'],
         self::DATA_TYPE_JSON => ['json'],
+        self::DATA_TYPE_ARRAY => ['array'],
     ];
 
     /**
@@ -73,7 +76,7 @@ class Setting extends Model
             self::DATA_TYPE_BOOLEAN => self::normalizeBoolean($value),
             self::DATA_TYPE_INTEGER => (string) (int) $value,
             self::DATA_TYPE_DECIMAL => self::normalizeDecimal($value),
-            self::DATA_TYPE_JSON => self::normalizeJson($value),
+            self::DATA_TYPE_JSON, self::DATA_TYPE_ARRAY => self::normalizeJson($value),
             default => (string) $value,
         };
     }
@@ -95,7 +98,7 @@ class Setting extends Model
             self::DATA_TYPE_BOOLEAN => filter_var($value, FILTER_VALIDATE_BOOL),
             self::DATA_TYPE_INTEGER => (int) $value,
             self::DATA_TYPE_DECIMAL => (float) $value,
-            self::DATA_TYPE_JSON => self::castJson($value),
+            self::DATA_TYPE_JSON, self::DATA_TYPE_ARRAY => self::castJson($value),
             default => $value,
         };
     }
@@ -116,6 +119,37 @@ class Setting extends Model
         }
 
         return self::castValue($setting->value, $setting->data_type);
+    }
+
+    /**
+     * Retrieve typed values for all settings that share the given prefix.
+     *
+     * @param  string  $prefix
+     * @param  array<string, mixed>  $defaults
+     * @return array<string, mixed>
+     */
+    public static function valuesWithPrefix(string $prefix, array $defaults = []): array
+    {
+        $settings = static::query()
+            ->where('key', 'like', sprintf('%s%%', $prefix))
+            ->get();
+
+        $resolved = [];
+
+        foreach ($settings as $setting) {
+            $withoutPrefix = Str::after($setting->key, $prefix);
+
+            if ($withoutPrefix === '') {
+                continue;
+            }
+
+            $resolved[$withoutPrefix] = self::castValue(
+                $setting->value,
+                $setting->data_type,
+            );
+        }
+
+        return array_replace($defaults, $resolved);
     }
 
     /**

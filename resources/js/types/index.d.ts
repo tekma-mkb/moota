@@ -17,6 +17,21 @@ export interface NavItem {
     isActive?: boolean;
 }
 
+export interface SettingsErpNext {
+    base_url: string | null;
+    is_active: boolean;
+    api_key: string | null;
+    api_secret: string | null;
+    allowed_item_group: string[];
+    background_update_interval: number;
+    available_customer: boolean;
+    available_customer_field_name: string | null;
+}
+
+export interface Settings {
+    erpnext: SettingsErpNext;
+}
+
 export type AppPageProps<
     T extends Record<string, unknown> = Record<string, unknown>,
 > = T & {
@@ -24,6 +39,7 @@ export type AppPageProps<
     quote: { message: string; author: string };
     auth: Auth;
     sidebarOpen: boolean;
+    settings: Settings;
 };
 
 export interface User {

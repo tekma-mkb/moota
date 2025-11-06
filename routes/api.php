@@ -9,4 +9,4 @@ Route::prefix('settings')->name('settings.')->group(function () {
     Route::get('{setting:key}', [SettingsController::class, 'show'])->name('show');
     Route::match(['put', 'patch'], '{setting:key}', [SettingsController::class, 'update'])->name('update');
     Route::delete('{setting:key}', [SettingsController::class, 'destroy'])->name('destroy');
-});
+})->middleware('auth');
