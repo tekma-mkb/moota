@@ -20,14 +20,7 @@ class CustomerController extends Controller
         $search = trim((string) $request->input('search', '')) ?: null;
 
         $customers = Customer::query()
-            ->when($search, function ($query) use ($search) {
-                $query->where(function ($innerQuery) use ($search) {
-                    $innerQuery
-                        ->where('name', 'like', "%{$search}%")
-                        ->orWhere('phone', 'like', "%{$search}%")
-                        ->orWhere('erpnext_docname', 'like', "%{$search}%");
-                });
-            })
+            ->search($search)
             ->orderBy('name')
             ->paginate(10)
             ->withQueryString();
