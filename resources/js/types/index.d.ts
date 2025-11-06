@@ -72,4 +72,5 @@ export type Paginated<T> = {
     from: number | null;
     to: number | null;
 };
+export * from './address'
 export * from './customer'

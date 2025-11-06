@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AddressController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\CustomerPullController;
 use Illuminate\Support\Facades\Route;
@@ -20,6 +21,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('customers/pull', CustomerPullController::class)->name('customers.pull');
 
     Route::resource('customers', CustomerController::class)->except(['show']);
+    Route::resource('addresses', AddressController::class)->except(['show']);
 });
 
 require __DIR__.'/settings.php';

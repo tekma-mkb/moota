@@ -64,7 +64,21 @@ class ErpNextSettingsController extends Controller
      */
     public function edit(): Response
     {
-        return Inertia::render('settings/ErpNext');
+        $erpNextDefaults = [
+            'base_url' => null,
+            'is_active' => false,
+            'api_key' => null,
+            'api_secret' => null,
+            'allowed_item_group' => [],
+            'background_update_interval' => 60,
+            'available_customer' => false,
+            'available_customer_field_name' => null,
+        ];
+        return Inertia::render('settings/ErpNext', [
+            'settings' => [
+                'erpnext' => Setting::valuesWithPrefix('erpnext.', $erpNextDefaults),
+            ],
+        ]);
     }
 
     /**
