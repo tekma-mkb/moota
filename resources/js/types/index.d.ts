@@ -31,6 +31,11 @@ export interface Settings {
     erpnext: SettingsErpNext;
 }
 
+export interface FlashMessage {
+    type: string | null;
+    message: string | null;
+}
+
 export type AppPageProps<
 T extends Record<string, unknown> = Record<string, unknown>,
 > = T & {
@@ -39,6 +44,7 @@ T extends Record<string, unknown> = Record<string, unknown>,
     auth: Auth;
     sidebarOpen: boolean;
     settings: Settings;
+    flash: FlashMessage;
 };
 
 export interface User {

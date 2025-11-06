@@ -61,6 +61,13 @@ class HandleInertiaRequests extends Middleware
             'settings' => [
                 'erpnext' => Setting::valuesWithPrefix('erpnext.', $erpNextDefaults),
             ],
+            'flash' => fn () => array_merge(
+                [
+                    'message' => null,
+                    'type' => null,
+                ],
+                (array) $request->session()->get('flash', []),
+            ),
         ];
     }
 }
