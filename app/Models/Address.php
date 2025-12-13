@@ -17,6 +17,7 @@ class Address extends Model
      */
     protected $fillable = [
         'customer_id',
+        'erpnext_docname',
         'is_primary',
         'contact_name',
         'contact_phone',
@@ -49,6 +50,7 @@ class Address extends Model
         'province',
         'contact_name',
         'contact_phone',
+        'erpnext_docname',
     ];
 
     public function customer(): BelongsTo

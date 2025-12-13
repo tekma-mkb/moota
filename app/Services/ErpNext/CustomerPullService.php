@@ -110,7 +110,7 @@ class CustomerPullService
                     continue;
                 }
 
-                if ($customer->isDirty(['name', 'phone'])) {
+                if ($customer->isDirty()) {
                     $customer->save();
                     $updated++;
                 } else {

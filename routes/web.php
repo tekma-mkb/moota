@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AddressController;
+use App\Http\Controllers\AddressPullController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\CustomerPullController;
 use Illuminate\Support\Facades\Route;
@@ -19,6 +20,7 @@ Route::get('dashboard', function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('customers/pull', CustomerPullController::class)->name('customers.pull');
+    Route::post('addresses/pull', AddressPullController::class)->name('addresses.pull');
 
     Route::resource('customers', CustomerController::class)->except(['show']);
     Route::resource('addresses', AddressController::class)->except(['show']);

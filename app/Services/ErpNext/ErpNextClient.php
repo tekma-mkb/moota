@@ -40,7 +40,6 @@ class ErpNextClient
                 ->acceptJson()
                 ->timeout(15)
                 ->get($url, $query);
-
             $response->throw();
         } catch (RequestException $exception) {
             throw ErpNextRequestException::fromRequestException($exception);

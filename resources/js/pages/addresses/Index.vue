@@ -5,7 +5,7 @@ import Pagination from '@/components/Pagination.vue';
 import SearchForm from '@/components/SearchForm.vue';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { create as createAddress, edit as editAddress, index as indexAddresses } from '@/routes/addresses';
+import { create as createAddress, edit as editAddress, index as indexAddresses, pull as pullAddresses } from '@/routes/addresses';
 import { Form, Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 
@@ -125,9 +125,42 @@ const formatCoordinates = (coordinates: Address['coordinates']) => {
                     description="Search, edit, or remove customer addresses"
                 />
 
-                <Button as-child>
-                    <Link :href="createAddress().url">New address</Link>
-                </Button>
+                <div class="flex items-center gap-2">
+                    <Form
+                        v-bind="pullAddresses.form()"
+                        :options="{ preserveScroll: true }"
+                        class="flex items-center gap-2"
+                        v-slot="{ processing, recentlySuccessful }"
+                    >
+                        <Button
+                            type="submit"
+                            variant="outline"
+                            size="sm"
+                            :disabled="processing"
+                        >
+                            <span v-if="processing">Pulling...</span>
+                            <span v-else>Pull from ERPNext</span>
+                        </Button>
+
+                        <Transition
+                            enter-active-class="transition ease-in-out"
+                            enter-from-class="opacity-0 translate-y-1"
+                            leave-active-class="transition ease-in-out"
+                            leave-to-class="opacity-0 -translate-y-1"
+                        >
+                            <span
+                                v-show="recentlySuccessful"
+                                class="text-xs text-muted-foreground"
+                            >
+                                Sync requested.
+                            </span>
+                        </Transition>
+                    </Form>
+
+                    <Button as-child>
+                        <Link :href="createAddress().url">New address</Link>
+                    </Button>
+                </div>
             </div>
 
             <Transition
