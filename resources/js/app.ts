@@ -19,7 +19,7 @@ createInertiaApp({
     setup({ el, App, props, plugin }) {
         createApp({ render: () => h(App, props) })
             .use(plugin)
-            .use(googleMapsPlugin)
+            // .use(googleMapsPlugin)
             .mount(el);
     },
     progress: {

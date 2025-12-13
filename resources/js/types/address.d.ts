@@ -10,12 +10,10 @@ export type Address = {
     district: string;
     city: string;
     province: string;
+    postal_code: string;
     notes: string;
-    coordinates: {
-        lat: number;
-        lng: number;
-        [key: string]: unknown;
-    };
+    latitude: number;
+    longitude: number;
     created_at: string;
     updated_at: string;
     customer?: {
