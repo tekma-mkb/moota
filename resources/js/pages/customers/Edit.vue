@@ -9,12 +9,21 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import { edit as editCustomer, index as indexCustomers } from '@/routes/customers';
 import { Form, Head, Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import { ExternalLink } from 'lucide-vue-next';
 
 import type { AppPageProps, BreadcrumbItem, Customer } from '@/types';
 
 
 const page = usePage<AppPageProps<{ customer: Customer }>>();
 const customer = computed(() => page.props.customer);
+const erpNextBaseUrl = computed(() => page.props.settings.erpnext.base_url);
+
+const erpNextDocumentUrl = computed(() => {
+    if (!customer.value.erpnext_docname || !erpNextBaseUrl.value) {
+        return null;
+    }
+    return `${erpNextBaseUrl.value}/app/customer/${customer.value.erpnext_docname}`;
+});
 
 const breadcrumbs = computed<BreadcrumbItem[]>(() => [
     {
@@ -82,14 +91,30 @@ const confirmDelete = (event: Event) => {
                 </div>
 
                 <div class="grid gap-2">
-                    <Label for="erpnext_docname">ERPNext docname</Label>
-                    <Input
-                        id="erpnext_docname"
-                        name="erpnext_docname"
-                        :default-value="customer.erpnext_docname ?? ''"
-                        autocomplete="off"
-                        placeholder="Optional ERPNext reference"
-                    />
+                    <Label for="erpnext_docname">ERPNext Document Name</Label>
+                    <div class="flex gap-2">
+                        <Input
+                            id="erpnext_docname"
+                            name="erpnext_docname"
+                            :default-value="customer.erpnext_docname ?? ''"
+                            autocomplete="off"
+                            placeholder="Enter ERPNext document name"
+                            class="font-mono"
+                        />
+                        <a
+                            v-if="erpNextDocumentUrl"
+                            :href="erpNextDocumentUrl"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex items-center justify-center rounded-md border border-input bg-background px-3 py-2 text-sm font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                            title="Open in ERPNext"
+                        >
+                            <ExternalLink class="h-4 w-4" />
+                        </a>
+                    </div>
+                    <p class="text-xs text-muted-foreground">
+                        Enter the ERPNext document name to link this customer.
+                    </p>
                     <InputError :message="errors.erpnext_docname" />
                 </div>
 

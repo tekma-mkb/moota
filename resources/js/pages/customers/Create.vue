@@ -69,13 +69,17 @@ const breadcrumbs: BreadcrumbItem[] = [
                 </div>
 
                 <div class="grid gap-2">
-                    <Label for="erpnext_docname">ERPNext docname</Label>
+                    <Label for="erpnext_docname">ERPNext Document Name</Label>
                     <Input
                         id="erpnext_docname"
                         name="erpnext_docname"
                         autocomplete="off"
-                        placeholder="Optional ERPNext reference"
+                        placeholder="Enter ERPNext document name"
+                        class="font-mono"
                     />
+                    <p class="text-xs text-muted-foreground">
+                        Enter the ERPNext document name to link this customer.
+                    </p>
                     <InputError :message="errors.erpnext_docname" />
                 </div>
 
