@@ -15,11 +15,13 @@ const props = withDefaults(defineProps<{
     required?: boolean;
     type?: string;
     errorMessage?: ErrorMessage;
+    class?: string;
 }>(), {
     placeholder: '',
     autocomplete: 'off',
     required: false,
     type: 'text',
+    class: '',
 });
 
 const attrs = useAttrs();
@@ -34,13 +36,18 @@ const message = computed(() => {
 </script>
 
 <template>
-    <div class="grid gap-2">
-        <Label :for="props.name">
+    <div class="grid gap-2" :class="props.class">
+        <Label v-if="props.label" :for="props.name">
             {{ props.label }}
         </Label>
         <Input v-bind="attrs" :id="props.name" :name="props.name" :type="props.type"
             :default-value="props.defaultValue ?? ''" :placeholder="props.placeholder"
             :autocomplete="props.autocomplete" :required="props.required" />
+        <slot name="description">
+            <p v-if="$attrs.description" class="text-xs text-muted-foreground">
+                {{ $attrs.description }}
+            </p>
+        </slot>
         <InputError :message="message" />
     </div>
 </template>
