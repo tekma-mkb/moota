@@ -1,6 +1,7 @@
 export type Address = {
     id: number;
     customer_id: number;
+    erpnext_docname: string | null;
     is_primary: boolean;
     contact_name: string;
     contact_phone: string;

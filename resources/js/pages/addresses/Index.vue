@@ -8,6 +8,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import { create as createAddress, edit as editAddress, index as indexAddresses, pull as pullAddresses } from '@/routes/addresses';
 import { Form, Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
+import { ExternalLink } from 'lucide-vue-next';
 
 import type { Address, AppPageProps, BreadcrumbItem, Paginated } from '@/types';
 
@@ -15,6 +16,15 @@ const page = usePage<AppPageProps<{ addresses: Paginated<Address>; filters: { se
 
 const addresses = computed(() => page.props.addresses);
 const filters = computed(() => page.props.filters ?? {});
+const erpNextBaseUrl = computed(() => page.props.settings.erpnext.base_url);
+
+const getErpNextDocumentUrl = (docname: string) => {
+    console.log(erpNextBaseUrl.value)
+    if (!erpNextBaseUrl.value || !docname) {
+        return undefined;
+    }
+    return `${erpNextBaseUrl.value}/app/address/${docname}`;
+};
 const search = ref(filters.value.search ?? '');
 const activeSearch = computed(() => filters.value.search ?? '');
 const flash = computed(() => page.props.flash);
@@ -212,6 +222,9 @@ const formatCoordinates = (coordinates: Address['coordinates']) => {
                                     Address
                                 </th>
                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                                    ERPNext Doc
+                                </th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                                     Customer
                                 </th>
                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground">
@@ -245,6 +258,24 @@ const formatCoordinates = (coordinates: Address['coordinates']) => {
                                         <span class="text-sm font-medium text-foreground">{{ address.title }}</span>
                                         <span class="text-xs uppercase tracking-wide text-muted-foreground">{{ address.type }}</span>
                                     </div>
+                                </td>
+                                <td class="px-4 py-3 text-sm text-muted-foreground">
+                                    <div v-if="address.erpnext_docname" class="flex items-center gap-2">
+                                        <span class="font-mono text-xs bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-200 px-2 py-1 rounded">
+                                            {{ address.erpnext_docname }}
+                                        </span>
+                                        <a
+                                            v-if="getErpNextDocumentUrl(address.erpnext_docname)"
+                                            :href="getErpNextDocumentUrl(address.erpnext_docname)"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="inline-flex items-center justify-center rounded-md border border-input bg-background p-1 text-xs font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                                            title="Open in ERPNext"
+                                        >
+                                            <ExternalLink class="h-3 w-3" />
+                                        </a>
+                                    </div>
+                                    <span v-else>—</span>
                                 </td>
                                 <td class="px-4 py-3 text-sm text-muted-foreground">
                                     {{ address.customer?.name ?? '—' }}

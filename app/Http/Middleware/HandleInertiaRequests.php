@@ -54,6 +54,9 @@ class HandleInertiaRequests extends Middleware
                 ],
                 (array) $request->session()->get('flash', []),
             ),
+            'settings' => fn () => [
+                'erpnext' => Setting::valuesWithPrefix('erpnext.'),
+            ],
         ];
     }
 }

@@ -7,11 +7,12 @@ import InputField from "@/components/InputField.vue"
 import { useGMapsApiKey } from '@/composables/useGMapsApiKey';
 import { GoogleMap } from 'vue3-google-map'
 import { useGeolocation } from '@vueuse/core'
-import { MapPin } from 'lucide-vue-next'
+import { MapPin, ExternalLink } from 'lucide-vue-next'
 import { ref, computed, watch, onMounted, } from 'vue';
 import GMapAutoComplete from '@/components/GMapAutoComplete.vue';
 import { parseGoogleAddressFromPlace } from '@/lib/gmap';
 import { useAddress } from '@/composables/useAddress';
+import { usePage } from '@inertiajs/vue3';
 type CustomerOption = {
     id: number;
     name: string;
@@ -24,6 +25,17 @@ const props = defineProps<{
     errors: FormErrors;
     address?: Partial<Address>;
 }>();
+
+const page = usePage();
+const settings = computed(() => page.props.settings);
+const erpNextBaseUrl = computed(() => settings.value.erpnext.base_url);
+
+const erpNextDocumentUrl = computed(() => {
+    if (!props.address?.erpnext_docname || !erpNextBaseUrl.value) {
+        return null;
+    }
+    return `${erpNextBaseUrl.value}/app/address/${props.address.erpnext_docname}`;
+});
 
 const resolveError = (key: string): string | undefined => {
     const value = props.errors[key];
@@ -105,6 +117,34 @@ onMounted(() => {
                     </option>
                 </select>
                 <InputError :message="resolveError('customer_id')" />
+            </div>
+
+            <div class="grid gap-2">
+                <Label for="erpnext_docname">ERPNext Document Name</Label>
+                <div class="flex gap-2">
+                    <input
+                        id="erpnext_docname"
+                        name="erpnext_docname"
+                        type="text"
+                        :value="address?.erpnext_docname ?? ''"
+                        placeholder="Enter ERPNext document name"
+                        class="border-input focus-visible:ring-ring/50 dark:bg-input/30 selection:bg-primary selection:text-primary-foreground flex-1 min-w-0 rounded-md border bg-transparent px-3 py-2 text-base font-mono shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] md:text-sm"
+                    />
+                    <a
+                        v-if="erpNextDocumentUrl"
+                        :href="erpNextDocumentUrl"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex items-center justify-center rounded-md border border-input bg-background px-3 py-2 text-sm font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                        title="Open in ERPNext"
+                    >
+                        <ExternalLink class="h-4 w-4" />
+                    </a>
+                </div>
+                <p class="text-xs text-muted-foreground">
+                    Enter the ERPNext document name to link this address.
+                </p>
+                <InputError :message="resolveError('erpnext_docname')" />
             </div>
 
             <div class="grid gap-6 md:grid-cols-2">
