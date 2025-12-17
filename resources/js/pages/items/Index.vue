@@ -8,23 +8,16 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import { create as createItem, index as indexItems, edit as editItem, pull as pullItems } from '@/routes/items';
 import { Form, Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
-import { ExternalLink } from 'lucide-vue-next';
+import { useErpNext } from '@/composables/useErpNext';
 
 import type { AppPageProps, BreadcrumbItem, Item, Paginated } from '@/types';
 
 const page = usePage<AppPageProps<{ items: Paginated<Item>; filters: { search?: string | null } }>>();
+const { getErpNextDocumentUrl, hasErpNextDocument } = useErpNext();
 
 const items = computed(() => page.props.items);
 const filters = computed(() => page.props.filters ?? {});
-const erpNextBaseUrl = computed(() => page.props.settings.erpnext.base_url);
 const search = ref(filters.value.search ?? '');
-
-const getErpNextDocumentUrl = (docname: string) => {
-    if (!erpNextBaseUrl.value || !docname) {
-        return null;
-    }
-    return `${erpNextBaseUrl.value}/app/item/${docname}`;
-};
 const activeSearch = computed(() => filters.value.search ?? '');
 const flash = computed(() => page.props.flash);
 
@@ -260,13 +253,13 @@ const confirmDelete = (event: Event) => {
                                     {{ item.weight ? `${item.weight} kg` : '-' }}
                                 </td>
                                 <td class="px-4 py-3 text-sm text-muted-foreground">
-                                    <div v-if="item.erpnext_docname" class="flex items-center gap-2">
+                                    <div v-if="hasErpNextDocument(item.erpnext_docname)" class="flex items-center gap-2">
                                         <span class="font-mono text-xs bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-200 px-2 py-1 rounded">
                                             {{ item.erpnext_docname }}
                                         </span>
                                         <a
-                                            v-if="getErpNextDocumentUrl(item.erpnext_docname)"
-                                            :href="getErpNextDocumentUrl(item.erpnext_docname)"
+                                            v-if="getErpNextDocumentUrl(item.erpnext_docname, 'item')"
+                                            :href="getErpNextDocumentUrl(item.erpnext_docname, 'item')"
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             class="inline-flex items-center justify-center rounded-md border border-input bg-background p-1 text-xs font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"

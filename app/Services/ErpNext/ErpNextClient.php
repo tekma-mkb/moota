@@ -6,6 +6,7 @@ use App\Services\ErpNext\Exceptions\ErpNextNotReadyException;
 use App\Services\ErpNext\Exceptions\ErpNextRequestException;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\Log;
 
 class ErpNextClient
 {
@@ -28,11 +29,33 @@ class ErpNextClient
      */
     public function get(string $endpoint, array $query = []): array
     {
+        $response = $this->getWithResponse($endpoint, $query);
+        return $response->data;
+    }
+
+    /**
+     * Execute a GET request and return a response object with enhanced error handling.
+     *
+     * @throws ErpNextNotReadyException
+     * @throws ErpNextRequestException
+     */
+    public function getWithResponse(string $endpoint, array $query = []): ErpNextApiResponse
+    {
         if (! $this->settings->isReady()) {
+            Log::warning('ERPNext request attempted but integration not ready', [
+                'endpoint' => $endpoint,
+                'query' => $query,
+            ]);
             throw new ErpNextNotReadyException('ERPNext integration is not fully configured or active.');
         }
 
         $url = $this->buildUrl($endpoint);
+
+        Log::debug('Making ERPNext API request', [
+            'url' => $url,
+            'endpoint' => $endpoint,
+            'query' => $query,
+        ]);
 
         try {
             $response = $this->http
@@ -40,12 +63,76 @@ class ErpNextClient
                 ->acceptJson()
                 ->timeout(15)
                 ->get($url, $query);
-            $response->throw();
-        } catch (RequestException $exception) {
-            throw ErpNextRequestException::fromRequestException($exception);
-        }
 
-        return $response->json() ?? [];
+            // Check for non-successful status codes
+            if ($response->failed()) {
+                $this->handleRequestFailure($response, $endpoint, $query);
+            }
+
+            Log::debug('ERPNext API request successful', [
+                'endpoint' => $endpoint,
+                'status' => $response->status(),
+                'has_data' => !empty($response->json()),
+            ]);
+
+            return ErpNextApiResponse::success($response);
+
+        } catch (RequestException $exception) {
+            Log::error('ERPNext API request failed', [
+                'endpoint' => $endpoint,
+                'query' => $query,
+                'error' => $exception->getMessage(),
+                'status' => $exception->response?->status(),
+            ]);
+
+            throw ErpNextRequestException::fromRequestException($exception);
+        } catch (\Exception $exception) {
+            Log::error('Unexpected error during ERPNext API request', [
+                'endpoint' => $endpoint,
+                'query' => $query,
+                'error' => $exception->getMessage(),
+            ]);
+
+            throw new ErpNextRequestException(
+                "Unexpected error during ERPNext API request: {$exception->getMessage()}",
+                0,
+                $exception
+            );
+        }
+    }
+
+    /**
+     * Handle request failure scenarios.
+     */
+    private function handleRequestFailure($response, string $endpoint, array $query): void
+    {
+        $status = $response->status();
+        $body = $response->json();
+
+        Log::error('ERPNext API request failed', [
+            'endpoint' => $endpoint,
+            'query' => $query,
+            'status' => $status,
+            'response' => $body,
+        ]);
+
+        // Create meaningful error messages based on status code
+        $errorMessages = [
+            401 => 'ERPNext authentication failed. Please check API credentials.',
+            403 => 'ERPNext access forbidden. Insufficient permissions.',
+            404 => "ERPNext endpoint not found: {$endpoint}",
+            429 => 'ERPNext rate limit exceeded. Please try again later.',
+            500 => 'ERPNext server error. Please contact support.',
+            502 => 'ERPNext server temporarily unavailable.',
+            503 => 'ERPNext service temporarily unavailable.',
+        ];
+
+        $message = $errorMessages[$status] ??
+                   $body['message'] ??
+                   $body['error'] ??
+                   "ERPNext API request failed with status {$status}";
+
+        throw new ErpNextRequestException($message, $status);
     }
 
     /**

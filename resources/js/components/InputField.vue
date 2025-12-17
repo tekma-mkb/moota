@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import { computed, useAttrs } from 'vue';
-import InputError from '@/components/InputError.vue';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import BaseInput from '@/components/base/BaseInput.vue';
+import FormField from '@/components/base/FormField.vue';
 
 type ErrorMessage = string | string[] | undefined;
 
@@ -15,7 +13,9 @@ const props = withDefaults(defineProps<{
     required?: boolean;
     type?: string;
     errorMessage?: ErrorMessage;
+    description?: string;
     class?: string;
+    modelValue?: string | number;
 }>(), {
     placeholder: '',
     autocomplete: 'off',
@@ -24,30 +24,41 @@ const props = withDefaults(defineProps<{
     class: '',
 });
 
-const attrs = useAttrs();
+const emit = defineEmits<{
+  'update:modelValue': [value: string | number]
+}>();
 
-const message = computed(() => {
-    if (Array.isArray(props.errorMessage)) {
-        return props.errorMessage[0];
-    }
-
-    return props.errorMessage;
-});
+const handleInput = (value: string | number) => {
+  emit('update:modelValue', value);
+};
 </script>
 
 <template>
-    <div class="grid gap-2" :class="props.class">
-        <Label v-if="props.label" :for="props.name">
-            {{ props.label }}
-        </Label>
-        <Input v-bind="attrs" :id="props.name" :name="props.name" :type="props.type"
-            :default-value="props.defaultValue ?? ''" :placeholder="props.placeholder"
-            :autocomplete="props.autocomplete" :required="props.required" />
-        <slot name="description">
-            <p v-if="$attrs.description" class="text-xs text-muted-foreground">
-                {{ $attrs.description }}
-            </p>
-        </slot>
-        <InputError :message="message" />
-    </div>
+    <FormField
+        :name="name"
+        :label="label"
+        :required="required"
+        :error="errorMessage"
+        :description="description"
+        :class="class"
+    >
+        <template #default="{ id, hasError }">
+            <BaseInput
+                :id="id"
+                :name="name"
+                :type="type"
+                :placeholder="placeholder"
+                :autocomplete="autocomplete"
+                :required="required"
+                :default-value="defaultValue"
+                :model-value="modelValue"
+                :class="{ 'border-destructive': hasError }"
+                @update:model-value="handleInput"
+            />
+        </template>
+
+        <template #hint>
+            <slot name="hint" />
+        </template>
+    </FormField>
 </template>

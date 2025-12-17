@@ -27,6 +27,26 @@ export interface SettingsErpNext {
     available_customer_field_name: string | null;
 }
 
+export interface ErpNextDocument {
+    docname: string;
+    name?: string;
+    disabled?: boolean;
+}
+
+export interface ErpNextApiError {
+    message: string;
+    status?: number;
+    details?: Record<string, unknown>;
+}
+
+export interface ErpNextPullResult {
+    created: number;
+    updated: number;
+    skipped: number;
+    success: boolean;
+    message?: string;
+}
+
 export interface Settings {
     erpnext: SettingsErpNext;
 }
