@@ -16,6 +16,7 @@ class ErpNextSettings
         public readonly ?string $apiSecret,
         public readonly bool $availableCustomer,
         public readonly ?string $availableCustomerFieldName,
+        public readonly array $allowedItemGroup = [],
     ) {
     }
 
@@ -31,6 +32,7 @@ class ErpNextSettings
             'api_secret' => null,
             'available_customer' => false,
             'available_customer_field_name' => null,
+            'allowed_item_group' => [],
         ];
 
         $values = Setting::valuesWithPrefix('erpnext.', $defaults);
@@ -42,6 +44,7 @@ class ErpNextSettings
             self::normalizeNullableString($values['api_secret'] ?? null),
             (bool) ($values['available_customer'] ?? false),
             self::normalizeNullableString($values['available_customer_field_name'] ?? null),
+            $values['allowed_item_group'] ?? [],
         );
     }
 
@@ -70,6 +73,14 @@ class ErpNextSettings
     {
         return $this->availableCustomer
             && $this->availableCustomerFieldName !== null;
+    }
+
+    /**
+     * Determine if item group filtering should be applied.
+     */
+    public function shouldFilterItemGroups(): bool
+    {
+        return !empty($this->allowedItemGroup);
     }
 
     /**

@@ -30,6 +30,10 @@ class ItemPullService
     public function pull(): ItemPullResult
     {
         if (! $this->settings->isReady()) {
+            Log::info('ERPNext Item Pull: Service is not ready, skipping pull', [
+                'is_configured' => $this->settings->isConfigured(),
+                'is_active' => $this->settings->isActive,
+            ]);
             return ItemPullResult::disabled();
         }
 
@@ -38,11 +42,13 @@ class ItemPullService
         ];
 
         // Filter by item groups if specified in settings
-        if (!empty($this->settings->allowedItemGroup)) {
+        if ($this->settings->shouldFilterItemGroups()) {
             $itemGroups = array_map('trim', $this->settings->allowedItemGroup);
             $itemGroups = array_filter($itemGroups, fn($group) => !empty($group));
 
             if (!empty($itemGroups)) {
+                Log::info('ERPNext Item Pull: Filtering by item groups', ['groups' => $itemGroups]);
+
                 if (count($itemGroups) === 1) {
                     // Single item group - use simple equality
                     $filters[] = [
@@ -60,6 +66,8 @@ class ItemPullService
                         $itemGroups,
                     ];
                 }
+            } else {
+                Log::warning('ERPNext Item Pull: Item group filter configured but no valid groups found');
             }
         }
 
@@ -77,7 +85,17 @@ class ItemPullService
         try {
             $encodedFields = json_encode($fields, JSON_THROW_ON_ERROR);
             $encodedFilters = json_encode($filters, JSON_THROW_ON_ERROR);
+
+            Log::info('ERPNext Item Pull: Starting item pull process', [
+                'filters' => $filters,
+                'fields' => $fields,
+            ]);
         } catch (JsonException $exception) {
+            Log::error('ERPNext Item Pull: Failed to encode query parameters', [
+                'fields' => $fields,
+                'filters' => $filters,
+                'error' => $exception->getMessage(),
+            ]);
             throw new ErpNextException('Unable to encode ERPNext query parameters.', 0, $exception);
         }
 
@@ -148,6 +166,13 @@ class ItemPullService
             $processed = count($records);
             $offset += $processed;
         } while ($processed === self::PAGE_SIZE);
+
+        Log::info('ERPNext Item Pull: Item pull completed successfully', [
+            'created' => $created,
+            'updated' => $updated,
+            'skipped' => $skipped,
+            'total_processed' => $created + $updated + $skipped,
+        ]);
 
         return ItemPullResult::success($created, $updated, $skipped);
     }
