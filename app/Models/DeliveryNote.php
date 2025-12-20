@@ -23,6 +23,7 @@ class DeliveryNote extends Model
         'shipping_address_id',
         'erpnext_docname',
         'status',
+        'posting_date',
         'delivery_date',
         'notes',
     ];
@@ -31,6 +32,7 @@ class DeliveryNote extends Model
      * @var array<string, string>
      */
     protected $casts = [
+        'posting_date' => 'date',
         'delivery_date' => 'date',
     ];
 
@@ -40,6 +42,8 @@ class DeliveryNote extends Model
     protected array $searchable = [
         'erpnext_docname',
         'status',
+        'posting_date',
+        'delivery_date',
         'notes',
     ];
 
