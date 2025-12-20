@@ -94,3 +94,4 @@ export type Paginated<T> = {
 };
 export * from './address'
 export * from './customer'
+export * from './delivery-note'

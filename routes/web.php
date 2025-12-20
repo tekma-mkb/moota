@@ -4,6 +4,8 @@ use App\Http\Controllers\AddressController;
 use App\Http\Controllers\AddressPullController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\CustomerPullController;
+use App\Http\Controllers\DeliveryNoteController;
+use App\Http\Controllers\DeliveryNotePullController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\ItemPullController;
 use Illuminate\Support\Facades\Route;
@@ -23,11 +25,13 @@ Route::get('dashboard', function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('customers/pull', CustomerPullController::class)->name('customers.pull');
     Route::post('addresses/pull', AddressPullController::class)->name('addresses.pull');
-    Route::post('items/pull', ItemPullController::class)->name('addresses.pull');
+    Route::post('items/pull', ItemPullController::class)->name('items.pull');
+    Route::post('delivery-notes/pull', DeliveryNotePullController::class)->name('delivery-notes.pull');
 
     Route::resource('customers', CustomerController::class)->except(['show']);
     Route::resource('addresses', AddressController::class)->except(['show']);
     Route::resource('items', ItemController::class)->except(['show']);
+    Route::resource('delivery-notes', DeliveryNoteController::class);
 });
 
 require __DIR__.'/settings.php';
