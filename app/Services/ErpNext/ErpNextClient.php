@@ -4,12 +4,15 @@ namespace App\Services\ErpNext;
 
 use App\Services\ErpNext\Exceptions\ErpNextNotReadyException;
 use App\Services\ErpNext\Exceptions\ErpNextRequestException;
+use App\Services\ErpNext\Traits\HasServiceLogging;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Log;
 
 class ErpNextClient
 {
+    use HasServiceLogging;
+
     /**
      * Instantiate the ERPNext HTTP client wrapper.
      */
@@ -17,6 +20,14 @@ class ErpNextClient
         private readonly HttpFactory $http,
         private readonly ErpNextSettings $settings,
     ) {
+    }
+
+    /**
+     * Get the service-specific log channel name.
+     */
+    protected function getLogChannel(): string
+    {
+        return 'erpnext_client';
     }
 
     /**
@@ -42,7 +53,7 @@ class ErpNextClient
     public function getWithResponse(string $endpoint, array $query = []): ErpNextApiResponse
     {
         if (! $this->settings->isReady()) {
-            Log::warning('ERPNext request attempted but integration not ready', [
+            $this->logWarning('ERPNext request attempted but integration not ready', [
                 'endpoint' => $endpoint,
                 'query' => $query,
             ]);
@@ -51,7 +62,7 @@ class ErpNextClient
 
         $url = $this->buildUrl($endpoint);
 
-        Log::debug('Making ERPNext API request', [
+        $this->logDebug('Making ERPNext API request', [
             'url' => $url,
             'endpoint' => $endpoint,
             'query' => $query,
@@ -69,7 +80,7 @@ class ErpNextClient
                 $this->handleRequestFailure($response, $endpoint, $query);
             }
 
-            Log::debug('ERPNext API request successful', [
+            $this->logDebug('ERPNext API request successful', [
                 'endpoint' => $endpoint,
                 'status' => $response->status(),
                 'has_data' => !empty($response->json()),
@@ -78,7 +89,7 @@ class ErpNextClient
             return ErpNextApiResponse::success($response);
 
         } catch (RequestException $exception) {
-            Log::error('ERPNext API request failed', [
+            $this->logError('ERPNext API request failed', [
                 'endpoint' => $endpoint,
                 'query' => $query,
                 'error' => $exception->getMessage(),
@@ -87,7 +98,7 @@ class ErpNextClient
 
             throw ErpNextRequestException::fromRequestException($exception);
         } catch (\Exception $exception) {
-            Log::error('Unexpected error during ERPNext API request', [
+            $this->logError('Unexpected error during ERPNext API request', [
                 'endpoint' => $endpoint,
                 'query' => $query,
                 'error' => $exception->getMessage(),
@@ -109,7 +120,7 @@ class ErpNextClient
         $status = $response->status();
         $body = $response->json();
 
-        Log::error('ERPNext API request failed', [
+        $this->logError('ERPNext API request failed', [
             'endpoint' => $endpoint,
             'query' => $query,
             'status' => $status,
@@ -167,4 +178,3 @@ class ErpNextClient
         ];
     }
 }
-

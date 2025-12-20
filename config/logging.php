@@ -127,6 +127,47 @@ return [
             'path' => storage_path('logs/laravel.log'),
         ],
 
+        // ERPNext Service-specific logging channels
+        'erpnext_customer' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/erpnext/customer.log'),
+            'level' => env('LOG_LEVEL', 'debug'),
+            'days' => env('LOG_DAILY_DAYS', 30),
+            'replace_placeholders' => true,
+        ],
+
+        'erpnext_item' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/erpnext/item.log'),
+            'level' => env('LOG_LEVEL', 'debug'),
+            'days' => env('LOG_DAILY_DAYS', 30),
+            'replace_placeholders' => true,
+        ],
+
+        'erpnext_deliverynote' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/erpnext/deliverynote.log'),
+            'level' => env('LOG_LEVEL', 'debug'),
+            'days' => env('LOG_DAILY_DAYS', 30),
+            'replace_placeholders' => true,
+        ],
+
+        'erpnext_address' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/erpnext/address.log'),
+            'level' => env('LOG_LEVEL', 'debug'),
+            'days' => env('LOG_DAILY_DAYS', 30),
+            'replace_placeholders' => true,
+        ],
+
+        'erpnext_client' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/erpnext/client.log'),
+            'level' => env('LOG_LEVEL', 'debug'),
+            'days' => env('LOG_DAILY_DAYS', 30),
+            'replace_placeholders' => true,
+        ],
+
     ],
 
 ];

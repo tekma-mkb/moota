@@ -6,11 +6,13 @@ use App\Models\Address;
 use App\Models\Customer;
 use App\Services\ErpNext\DataTransferObjects\AddressPullResult;
 use App\Services\ErpNext\Exceptions\ErpNextException;
-use Illuminate\Support\Facades\Log;
+use App\Services\ErpNext\Traits\HasServiceLogging;
 use JsonException;
 
 class AddressPullService
 {
+    use HasServiceLogging;
+
     /**
      * Number of records requested per API page.
      */
@@ -26,12 +28,25 @@ class AddressPullService
     }
 
     /**
+     * Get the service-specific log channel name.
+     */
+    protected function getLogChannel(): string
+    {
+        return 'erpnext_address';
+    }
+
+    /**
      * Fetch address records from ERPNext and upsert them locally.
      * Pulls addresses for all customers one by one.
      */
     public function pull(): AddressPullResult
     {
+        $this->logPullStart('Address', [
+            'service_ready' => $this->settings->isReady(),
+        ]);
+
         if (! $this->settings->isReady()) {
+            $this->logWarning('Address pull service is not ready, skipping operation');
             return AddressPullResult::disabled();
         }
 
@@ -46,14 +61,19 @@ class AddressPullService
             ->get();
 
         if ($customers->isEmpty()) {
-            Log::warning('No customers with ERPNext docname found for address pulling.');
+            $this->logWarning('No customers with ERPNext docname found for address pulling');
             return $this->cleanupOrphanedAddresses(0, 0, 0);
         }
 
-        Log::info("Starting address pull for {$customers->count()} customers.");
+        $this->logInfo("Starting address pull for customers", [
+            'customer_count' => $customers->count(),
+        ]);
 
         foreach ($customers as $customer) {
-            Log::info("Pulling addresses for customer: {$customer->name} ({$customer->erpnext_docname})");
+            $this->logInfo("Pulling addresses for customer", [
+                'customer_name' => $customer->name,
+                'customer_docname' => $customer->erpnext_docname,
+            ]);
 
             $result = $this->pullCustomerAddresses($customer);
 
@@ -111,6 +131,11 @@ class AddressPullService
             $encodedFields = json_encode($fields, JSON_THROW_ON_ERROR);
             $encodedFilters = json_encode($filters, JSON_THROW_ON_ERROR);
         } catch (JsonException $exception) {
+            $this->logError('Failed to encode ERPNext query parameters', [
+                'fields' => $fields,
+                'filters' => $filters,
+                'error' => $exception->getMessage(),
+            ]);
             throw new ErpNextException('Unable to encode ERPNext query parameters.', 0, $exception);
         }
 
@@ -119,7 +144,18 @@ class AddressPullService
         $skipped = 0;
         $offset = 0;
 
+        $this->logInfo('Starting address data processing', [
+            'page_size' => self::PAGE_SIZE,
+        ]);
+
         do {
+            $this->logApiRequest('resource/Address', [
+                'fields' => $encodedFields,
+                'filters' => $encodedFilters,
+                'limit_start' => $offset,
+                'limit_page_length' => self::PAGE_SIZE,
+            ]);
+
             $response = $this->client->get('resource/Address', [
                 'fields' => $encodedFields,
                 'filters' => $encodedFilters,
@@ -129,12 +165,19 @@ class AddressPullService
             $records = $response['data'] ?? [];
             
             if (! is_array($records) || $records === []) {
+                $this->logDebug('No more records found, ending pagination');
                 break;
             }
+
+            $this->logDebug('Processing batch of address records', [
+                'batch_size' => count($records),
+                'offset' => $offset,
+            ]);
 
             foreach ($records as $record) {
                 if (! is_array($record)) {
                     $skipped++;
+                    $this->logRecordSkipped('Address', 'unknown', 'Invalid record format');
                     continue;
                 }
 
@@ -142,13 +185,14 @@ class AddressPullService
 
                 if ($docname === null) {
                     $skipped++;
+                    $this->logRecordSkipped('Address', 'unknown', 'Missing docname');
                     continue;
                 }
 
                 $customer = $this->findCustomer($record);
 
                 if ($customer === null) {
-                    Log::info("Skipping address '{$docname}' - no matching customer found.");
+                    $this->logRecordSkipped('Address', $docname, 'No matching customer found');
                     $skipped++;
                     continue;
                 }
@@ -164,14 +208,19 @@ class AddressPullService
                 if (! $address->exists) {
                     $address->save();
                     $created++;
+                    $this->logRecordProcessing('Address', $docname, 'created');
                     continue;
                 }
 
-                if ($address->isDirty($this->getTrackedFields())) {
+                if ($address->isDirty()) {
                     $address->save();
                     $updated++;
+                    $this->logRecordProcessing('Address', $docname, 'updated', [
+                        'changed_fields' => $address->getDirty(),
+                    ]);
                 } else {
                     $skipped++;
+                    $this->logRecordProcessing('Address', $docname, 'skipped (no changes)');
                 }
             }
 
@@ -190,7 +239,10 @@ class AddressPullService
         $customerDocname = $customer->erpnext_docname;
 
         if (empty($customerDocname)) {
-            Log::warning("Customer {$customer->id} has no ERPNext docname, skipping address pull.");
+            $this->logWarning("Customer has no ERPNext docname, skipping address pull", [
+                'customer_id' => $customer->id,
+                'customer_name' => $customer->name,
+            ]);
             return AddressPullResult::success(0, 0, 0);
         }
 
@@ -198,6 +250,11 @@ class AddressPullService
         $updated = 0;
         $skipped = 0;
         $offset = 0;
+
+        $this->logInfo("Pulling addresses for specific customer", [
+            'customer_docname' => $customerDocname,
+            'customer_name' => $customer->name,
+        ]);
 
         do {
             // Build the API call with Dynamic Link filters exactly as specified
@@ -215,16 +272,28 @@ class AddressPullService
                 'limit_page_length' => self::PAGE_SIZE,
             ];
 
+            $this->logApiRequest('resource/Address', $query);
+
             $response = $this->client->get('resource/Address', $query);
             $records = $response['data'] ?? [];
 
             if (! is_array($records) || $records === []) {
+                $this->logDebug('No more records found for customer, ending pagination', [
+                    'customer_docname' => $customerDocname,
+                ]);
                 break;
             }
+
+            $this->logDebug('Processing batch of address records for customer', [
+                'customer_docname' => $customerDocname,
+                'batch_size' => count($records),
+                'offset' => $offset,
+            ]);
 
             foreach ($records as $record) {
                 if (! is_array($record)) {
                     $skipped++;
+                    $this->logRecordSkipped('Address', 'unknown', 'Invalid record format');
                     continue;
                 }
 
@@ -232,6 +301,7 @@ class AddressPullService
 
                 if ($docname === null) {
                     $skipped++;
+                    $this->logRecordSkipped('Address', 'unknown', 'Missing docname');
                     continue;
                 }
 
@@ -244,20 +314,27 @@ class AddressPullService
                 if (! $address->exists) {
                     $address->save();
                     $created++;
+                    $this->logRecordProcessing('Address', $docname, 'created');
                     continue;
                 }
                 
                 if ($address->isDirty()) {
                     $address->save();
                     $updated++;
+                    $this->logRecordProcessing('Address', $docname, 'updated', [
+                        'changed_fields' => $address->getDirty(),
+                    ]);
                 } else {
                     $skipped++;
+                    $this->logRecordProcessing('Address', $docname, 'skipped (no changes)');
                 }
             }
 
             $processed = count($records);
             $offset += $processed;
         } while ($processed === self::PAGE_SIZE);
+
+        $this->logPullComplete('Address for Customer ' . $customerDocname, $created, $updated, $skipped);
 
         return AddressPullResult::success($created, $updated, $skipped);
     }
@@ -440,9 +517,13 @@ class AddressPullService
         $orphanedCount = $orphanedAddresses->count();
 
         if ($orphanedCount > 0) {
-            Log::info("Removing {$orphanedCount} orphaned addresses without customers.");
+            $this->logInfo("Removing orphaned addresses without customers", [
+                'orphaned_count' => $orphanedCount,
+            ]);
             $orphanedAddresses->delete();
         }
+
+        $this->logPullComplete('Address (with cleanup)', $created, $updated, $skipped + $orphanedCount);
 
         return AddressPullResult::success($created, $updated, $skipped + $orphanedCount);
     }

@@ -9,25 +9,17 @@ use App\Models\Item;
 use App\Models\DeliveryNoteItem;
 use App\Services\ErpNext\DataTransferObjects\DeliveryNotePullResult;
 use App\Services\ErpNext\Exceptions\ErpNextException;
-use Illuminate\Support\Facades\Log;
+use App\Services\ErpNext\Traits\HasServiceLogging;
 use JsonException;
 
 class DeliveryNotePullService
 {
+    use HasServiceLogging;
+
     /**
      * Number of records requested per API page.
      */
     private const PAGE_SIZE = 200;
-
-    /**
-     * Cache for delivery note details to avoid repeated API calls.
-     */
-    private array $deliveryNoteDetailsCache = [];
-
-    /**
-     * Cache for sales order delivery dates to avoid repeated API calls.
-     */
-    private array $salesOrderDeliveryDateCache = [];
 
     /**
      * Instantiate the delivery note pull service.
@@ -39,11 +31,24 @@ class DeliveryNotePullService
     }
 
     /**
+     * Get the service-specific log channel name.
+     */
+    protected function getLogChannel(): string
+    {
+        return 'erpnext_deliverynote';
+    }
+
+    /**
      * Fetch delivery note records from ERPNext and upsert them locally.
      */
     public function pull(): DeliveryNotePullResult
     {
+        $this->logPullStart('Delivery Note', [
+            'service_ready' => $this->settings->isReady(),
+        ]);
+
         if (! $this->settings->isReady()) {
+            $this->logWarning('Delivery Note pull service is not ready, skipping operation');
             return DeliveryNotePullResult::disabled();
         }
 
@@ -64,6 +69,11 @@ class DeliveryNotePullService
             $encodedFields = json_encode($fields, JSON_THROW_ON_ERROR);
             $encodedFilters = json_encode($filters, JSON_THROW_ON_ERROR);
         } catch (JsonException $exception) {
+            $this->logError('Failed to encode ERPNext query parameters', [
+                'fields' => $fields,
+                'filters' => $filters,
+                'error' => $exception->getMessage(),
+            ]);
             throw new ErpNextException('Unable to encode ERPNext query parameters.', 0, $exception);
         }
 
@@ -72,7 +82,19 @@ class DeliveryNotePullService
         $skipped = 0;
         $offset = 0;
 
+        $this->logInfo('Starting delivery note data processing', [
+            'page_size' => self::PAGE_SIZE,
+            'filters' => $filters,
+        ]);
+
         do {
+            $this->logApiRequest('resource/Delivery Note', [
+                'fields' => $encodedFields,
+                'filters' => $encodedFilters,
+                'limit_start' => $offset,
+                'limit_page_length' => self::PAGE_SIZE,
+            ]);
+
             $response = $this->client->get('resource/Delivery Note', [
                 'fields' => $encodedFields,
                 'filters' => $encodedFilters,
@@ -83,12 +105,19 @@ class DeliveryNotePullService
             $records = $response['data'] ?? [];
 
             if (! is_array($records) || $records === []) {
+                $this->logDebug('No more records found, ending pagination');
                 break;
             }
+
+            $this->logDebug('Processing batch of delivery note records', [
+                'batch_size' => count($records),
+                'offset' => $offset,
+            ]);
 
             foreach ($records as $record) {
                 if (! is_array($record)) {
                     $skipped++;
+                    $this->logRecordSkipped('Delivery Note', 'unknown', 'Invalid record format');
                     continue;
                 }
 
@@ -96,14 +125,14 @@ class DeliveryNotePullService
 
                 if ($docname === null) {
                     $skipped++;
+                    $this->logRecordSkipped('Delivery Note', 'unknown', 'Missing docname');
                     continue;
                 }
 
                 $customer = $this->findExistingCustomer($record);
                 if (!$customer) {
                     $customerDocname = $record['customer'] ?? 'unknown';
-                    Log::warning("Customer with ERPNext docname '{$customerDocname}' not found locally. Skipping delivery note.", [
-                        'delivery_note' => $docname,
+                    $this->logRecordSkipped('Delivery Note', $docname, "Customer with ERPNext docname '{$customerDocname}' not found locally", [
                         'customer_docname' => $customerDocname,
                     ]);
                     $skipped++;
@@ -112,14 +141,14 @@ class DeliveryNotePullService
 
                 $shippingAddress = $this->findExistingShippingAddress($record['shipping_address_name'], $customer);
                 if (!$shippingAddress) {
-                    Log::warning("Shipping address '{$record['shipping_address_name']}' not found for customer. Skipping delivery note.", [
-                        'delivery_note' => $docname,
+                    $this->logRecordSkipped('Delivery Note', $docname, "Shipping address '{$record['shipping_address_name']}' not found for customer", [
                         'customer' => $customer->erpnext_docname,
                         'shipping_address_name' => $record['shipping_address_name'],
                     ]);
                     $skipped++;
                     continue;
                 }
+
                 // Step 2: Save basic delivery note (without items and delivery_date)
                 $status = $this->extractStatus($record);
                 $postingDate = $this->extractPostingDate($record);
@@ -141,11 +170,16 @@ class DeliveryNotePullService
                 if (! $deliveryNote->exists) {
                     $deliveryNote->save();
                     $created++;
+                    $this->logRecordProcessing('Delivery Note', $docname, 'created');
                 } elseif ($deliveryNote->isDirty()) {
                     $deliveryNote->save();
                     $updated++;
+                    $this->logRecordProcessing('Delivery Note', $docname, 'updated', [
+                        'changed_fields' => $deliveryNote->getDirty(),
+                    ]);
                 } else {
                     $skipped++;
+                    $this->logRecordProcessing('Delivery Note', $docname, 'skipped (no changes)');
                 }
 
                 // Step 3: Get details for items and process them (always process for valid delivery notes)
@@ -155,6 +189,8 @@ class DeliveryNotePullService
             $processed = count($records);
             $offset += $processed;
         } while ($processed === self::PAGE_SIZE);
+
+        $this->logPullComplete('Delivery Note', $created, $updated, $skipped);
 
         return DeliveryNotePullResult::success($created, $updated, $skipped);
     }
@@ -202,7 +238,7 @@ class DeliveryNotePullService
     }
 
     /**
-     * Get delivery date from sales order with caching.
+     * Get delivery date from sales order.
      */
     private function getDeliveryDateFromSalesOrder(?string $salesOrderDocname): ?string
     {
@@ -211,23 +247,24 @@ class DeliveryNotePullService
         }
 
         try {
+            $this->logApiRequest("resource/Sales Order/{$salesOrderDocname}");
+            
             $response = $this->client->get('resource/Sales Order/'.$salesOrderDocname);
             $salesOrder = $response['data'][0] ?? null;
             $deliveryDate = $salesOrder['delivery_date'] ?? null;
 
-            // Cache the result (even if null to avoid repeated calls)
-            $this->salesOrderDeliveryDateCache[$salesOrderDocname] = $deliveryDate;
+            $this->logDebug("Retrieved delivery date from sales order", [
+                'sales_order' => $salesOrderDocname,
+                'delivery_date' => $deliveryDate,
+            ]);
 
             return $deliveryDate;
 
         } catch (\Exception $e) {
-            Log::warning("Failed to fetch sales order '{$salesOrderDocname}' for delivery date.", [
+            $this->logWarning("Failed to fetch sales order '{$salesOrderDocname}' for delivery date", [
                 'sales_order' => $salesOrderDocname,
                 'error' => $e->getMessage(),
             ]);
-
-            // Cache null to avoid repeated failed calls
-            $this->salesOrderDeliveryDateCache[$salesOrderDocname] = null;
             return null;
         }
     }
@@ -241,12 +278,12 @@ class DeliveryNotePullService
             // Get detailed delivery note information
             $deliveryNoteDetails = $this->getDeliveryNoteDetails($docname);
             if (!$deliveryNoteDetails) {
-                Log::warning("Failed to fetch details for delivery note '{$docname}'. Skipping item and delivery date processing.", [
+                $this->logWarning("Failed to fetch details for delivery note, skipping item and delivery date processing", [
                     'delivery_note' => $docname,
                 ]);
                 return;
             }
-            // dd($deliveryNoteDetails);
+
             // Step 3: Process items if they exist
             $items = $deliveryNoteDetails['items'] ?? [];
             if (!empty($items)) {
@@ -257,10 +294,14 @@ class DeliveryNotePullService
             $deliveryDate = $this->getDeliveryDateFromDetails($deliveryNoteDetails, $deliveryNote);
             if ($deliveryDate) {
                 $deliveryNote->update(['delivery_date' => $deliveryDate]);
+                $this->logDebug("Updated delivery date for delivery note", [
+                    'delivery_note' => $docname,
+                    'delivery_date' => $deliveryDate,
+                ]);
             }
 
         } catch (\Exception $e) {
-            Log::error("Failed to process delivery note details for '{$docname}'", [
+            $this->logError("Failed to process delivery note details", [
                 'delivery_note' => $docname,
                 'error' => $e->getMessage(),
             ]);
@@ -273,7 +314,12 @@ class DeliveryNotePullService
     private function getDeliveryDateFromDetails(array $deliveryNoteDetails, DeliveryNote $deliveryNote): ?string
     {
         $salesOrderDocname = $deliveryNoteDetails['against_sales_order'] ?? null;
-        Log::alert($salesOrderDocname);
+        
+        $this->logDebug("Checking for sales order linked to delivery note", [
+            'delivery_note' => $deliveryNote->erpnext_docname,
+            'sales_order' => $salesOrderDocname,
+        ]);
+
         if ($salesOrderDocname) {
             $salesOrderDeliveryDate = $this->getDeliveryDateFromSalesOrder($salesOrderDocname);
             if ($salesOrderDeliveryDate) {
@@ -312,23 +358,27 @@ class DeliveryNotePullService
     }
 
     /**
-     * Get detailed Delivery Note information from ERPNext with caching.
+     * Get detailed Delivery Note information from ERPNext.
      */
     public function getDeliveryNoteDetails(string $docname): ?array
     {
-
         try {
+            $this->logApiRequest("resource/Delivery Note/{$docname}");
+            
             $response = $this->client->get("resource/Delivery Note/{$docname}");
             $records = $response['data'] ?? [];
+            
+            $this->logDebug("Retrieved delivery note details", [
+                'docname' => $docname,
+                'has_data' => !empty($records),
+            ]);
+            
             return $records;
         } catch (\Exception $e) {
-            Log::error("Failed to fetch Delivery Note details for '{$docname}'", [
+            $this->logError("Failed to fetch Delivery Note details", [
                 'docname' => $docname,
                 'error' => $e->getMessage(),
             ]);
-
-            // Cache null to avoid repeated failed calls
-            $this->deliveryNoteDetailsCache[$docname] = null;
             return null;
         }
     }
@@ -342,15 +392,20 @@ class DeliveryNotePullService
             $deliveryNoteDetails = $this->getDeliveryNoteDetails($docname);
 
             if (!$deliveryNoteDetails || !isset($deliveryNoteDetails['items'])) {
-                Log::warning("No items found for Delivery Note '{$docname}'", [
+                $this->logWarning("No items found for Delivery Note", [
                     'docname' => $docname,
                 ]);
                 return [];
             }
 
+            $this->logDebug("Retrieved items for delivery note", [
+                'docname' => $docname,
+                'item_count' => count($deliveryNoteDetails['items']),
+            ]);
+
             return $deliveryNoteDetails['items'];
         } catch (\Exception $e) {
-            Log::error("Failed to fetch items for Delivery Note '{$docname}'", [
+            $this->logError("Failed to fetch items for Delivery Note", [
                 'docname' => $docname,
                 'error' => $e->getMessage(),
             ]);
@@ -383,7 +438,7 @@ class DeliveryNotePullService
             $localItem = Item::query()->where('erpnext_docname', $itemCode)->first();
             if (!$localItem) {
                 $skippedItemsCount++;
-                Log::warning("Item with ERPNext code '{$itemCode}' not found locally. Skipping.", [
+                $this->logWarning("Item with ERPNext code not found locally, skipping", [
                     'delivery_note' => $deliveryNote->erpnext_docname,
                     'item_code' => $itemCode,
                 ]);
@@ -402,10 +457,15 @@ class DeliveryNotePullService
 
         // Log warning if items were skipped
         if ($skippedItemsCount > 0) {
-            Log::warning("Some items were skipped for delivery note '{$deliveryNote->erpnext_docname}' because they don't exist locally.", [
+            $this->logWarning("Some items were skipped for delivery note because they don't exist locally", [
                 'delivery_note' => $deliveryNote->erpnext_docname,
                 'skipped_items' => $skippedItemsCount,
                 'valid_items' => $validItemsCount,
+            ]);
+        } else {
+            $this->logDebug("Successfully synced all items for delivery note", [
+                'delivery_note' => $deliveryNote->erpnext_docname,
+                'items_count' => $validItemsCount,
             ]);
         }
     }

@@ -5,11 +5,13 @@ namespace App\Services\ErpNext;
 use App\Models\Item;
 use App\Services\ErpNext\DataTransferObjects\ItemPullResult;
 use App\Services\ErpNext\Exceptions\ErpNextException;
-use Illuminate\Support\Facades\Log;
+use App\Services\ErpNext\Traits\HasServiceLogging;
 use JsonException;
 
 class ItemPullService
 {
+    use HasServiceLogging;
+
     /**
      * Number of records requested per API page.
      */
@@ -25,12 +27,26 @@ class ItemPullService
     }
 
     /**
+     * Get the service-specific log channel name.
+     */
+    protected function getLogChannel(): string
+    {
+        return 'erpnext_item';
+    }
+
+    /**
      * Fetch item records from ERPNext and upsert them locally.
      */
     public function pull(): ItemPullResult
     {
+        $this->logPullStart('Item', [
+            'service_ready' => $this->settings->isReady(),
+            'is_configured' => $this->settings->isConfigured(),
+            'is_active' => $this->settings->isActive,
+        ]);
+
         if (! $this->settings->isReady()) {
-            Log::info('ERPNext Item Pull: Service is not ready, skipping pull', [
+            $this->logInfo('Item pull service is not ready, skipping operation', [
                 'is_configured' => $this->settings->isConfigured(),
                 'is_active' => $this->settings->isActive,
             ]);
@@ -47,7 +63,7 @@ class ItemPullService
             $itemGroups = array_filter($itemGroups, fn($group) => !empty($group));
 
             if (!empty($itemGroups)) {
-                Log::info('ERPNext Item Pull: Filtering by item groups', ['groups' => $itemGroups]);
+                $this->logInfo('Filtering items by item groups', ['groups' => $itemGroups]);
 
                 if (count($itemGroups) === 1) {
                     // Single item group - use simple equality
@@ -67,7 +83,7 @@ class ItemPullService
                     ];
                 }
             } else {
-                Log::warning('ERPNext Item Pull: Item group filter configured but no valid groups found');
+                $this->logWarning('Item group filter configured but no valid groups found');
             }
         }
 
@@ -86,12 +102,12 @@ class ItemPullService
             $encodedFields = json_encode($fields, JSON_THROW_ON_ERROR);
             $encodedFilters = json_encode($filters, JSON_THROW_ON_ERROR);
 
-            Log::info('ERPNext Item Pull: Starting item pull process', [
+            $this->logInfo('Starting item pull process', [
                 'filters' => $filters,
                 'fields' => $fields,
             ]);
         } catch (JsonException $exception) {
-            Log::error('ERPNext Item Pull: Failed to encode query parameters', [
+            $this->logError('Failed to encode query parameters', [
                 'fields' => $fields,
                 'filters' => $filters,
                 'error' => $exception->getMessage(),
@@ -104,7 +120,18 @@ class ItemPullService
         $skipped = 0;
         $offset = 0;
 
+        $this->logInfo('Starting item data processing', [
+            'page_size' => self::PAGE_SIZE,
+        ]);
+
         do {
+            $this->logApiRequest('resource/Item', [
+                'fields' => $encodedFields,
+                'filters' => $encodedFilters,
+                'limit_start' => $offset,
+                'limit_page_length' => self::PAGE_SIZE,
+            ]);
+
             $response = $this->client->get('resource/Item', [
                 'fields' => $encodedFields,
                 'filters' => $encodedFilters,
@@ -115,12 +142,19 @@ class ItemPullService
             $records = $response['data'] ?? [];
 
             if (! is_array($records) || $records === []) {
+                $this->logDebug('No more records found, ending pagination');
                 break;
             }
+
+            $this->logDebug('Processing batch of item records', [
+                'batch_size' => count($records),
+                'offset' => $offset,
+            ]);
 
             foreach ($records as $record) {
                 if (! is_array($record)) {
                     $skipped++;
+                    $this->logRecordSkipped('Item', 'unknown', 'Invalid record format');
                     continue;
                 }
 
@@ -128,6 +162,7 @@ class ItemPullService
 
                 if ($docname === null) {
                     $skipped++;
+                    $this->logRecordSkipped('Item', 'unknown', 'Missing docname');
                     continue;
                 }
 
@@ -152,14 +187,19 @@ class ItemPullService
                 if (! $item->exists) {
                     $item->save();
                     $created++;
+                    $this->logRecordProcessing('Item', $docname, 'created');
                     continue;
                 }
 
                 if ($item->isDirty()) {
                     $item->save();
                     $updated++;
+                    $this->logRecordProcessing('Item', $docname, 'updated', [
+                        'changed_fields' => $item->getDirty(),
+                    ]);
                 } else {
                     $skipped++;
+                    $this->logRecordProcessing('Item', $docname, 'skipped (no changes)');
                 }
             }
 
@@ -167,12 +207,7 @@ class ItemPullService
             $offset += $processed;
         } while ($processed === self::PAGE_SIZE);
 
-        Log::info('ERPNext Item Pull: Item pull completed successfully', [
-            'created' => $created,
-            'updated' => $updated,
-            'skipped' => $skipped,
-            'total_processed' => $created + $updated + $skipped,
-        ]);
+        $this->logPullComplete('Item', $created, $updated, $skipped);
 
         return ItemPullResult::success($created, $updated, $skipped);
     }
