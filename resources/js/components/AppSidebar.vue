@@ -14,9 +14,10 @@ import {
 import { dashboard } from '@/routes';
 import { index as customersIndex } from '@/routes/customers';
 import { index as addressesIndex } from '@/routes/addresses';
+import { index as shipmentsIndex } from '@/routes/shipments';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/vue3';
-import { BookOpen, Folder, LayoutGrid, MapPin, Users } from 'lucide-vue-next';
+import { BookOpen, Folder, LayoutGrid, MapPin, Truck, Users } from 'lucide-vue-next';
 import AppLogo from './AppLogo.vue';
 
 const mainNavItems: NavItem[] = [
@@ -34,6 +35,11 @@ const mainNavItems: NavItem[] = [
         title: 'Addresses',
         href: addressesIndex(),
         icon: MapPin,
+    },
+    {
+        title: 'Shipments',
+        href: shipmentsIndex(),
+        icon: Truck,
     },
 ];
 
