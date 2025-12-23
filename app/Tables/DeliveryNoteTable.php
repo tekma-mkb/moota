@@ -8,6 +8,7 @@ use App\Datatable\Table;
 use App\Datatable\Column;
 use App\Datatable\Filters\SelectFilter;
 use App\Datatable\Filters\AutocompleteFilter;
+use App\Datatable\Filters\DateRangeFilter;
 
 class DeliveryNoteTable extends Table
 {
@@ -60,6 +61,7 @@ class DeliveryNoteTable extends Table
                 'Closed' => 'Closed',
                 'Draft' => 'Draft',
             ]),
+            'delivery_date' => new DateRangeFilter('delivery_date'),
         ];
     }
 }

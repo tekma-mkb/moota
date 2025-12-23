@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreCustomerRequest;
 use App\Http\Requests\UpdateCustomerRequest;
 use App\Models\Customer;
+use App\Tables\CustomerTable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,21 +17,11 @@ class CustomerController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(Request $request): Response
+    public function index(): Response
     {
-        $search = trim((string) $request->input('search', '')) ?: null;
-
-        $customers = Customer::query()
-            ->search($search)
-            ->orderBy('name')
-            ->paginate(10)
-            ->withQueryString();
-
+        $datatable = new CustomerTable();
         return Inertia::render('customers/Index', [
-            'customers' => $customers,
-            'filters' => [
-                'search' => $search,
-            ],
+            'datatable' => $datatable->make()
         ]);
     }
 

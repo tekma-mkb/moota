@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreItemRequest;
 use App\Http\Requests\UpdateItemRequest;
 use App\Models\Item;
+use App\Tables\ItemTable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -15,21 +16,11 @@ class ItemController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(Request $request): Response
+    public function index(): Response
     {
-        $search = trim((string) $request->input('search', '')) ?: null;
-
-        $items = Item::query()
-            ->search($search)
-            ->orderBy('name')
-            ->paginate(10)
-            ->withQueryString();
-
+        $datatable = new ItemTable();
         return Inertia::render('items/Index', [
-            'items' => $items,
-            'filters' => [
-                'search' => $search,
-            ],
+            'datatable' => $datatable->make()
         ]);
     }
 

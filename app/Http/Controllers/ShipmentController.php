@@ -9,6 +9,7 @@ use App\Models\Address;
 use App\Models\Item;
 use App\Models\Shipment;
 use App\Models\DeliveryNote;
+use App\Tables\ShipmentTable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,44 +18,11 @@ use Inertia\Response;
 
 class ShipmentController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(): Response
     {
-        $search = trim((string) $request->input('search', '')) ?: null;
-        $status = $request->input('status');
-        $dateFrom = $request->input('date_from');
-        $dateTo = $request->input('date_to');
-
-        $shipments = Shipment::query()
-            ->with(['createdBy', 'updatedBy', 'shipmentStops'])
-            ->when($search, function ($query, $search) {
-                $query->where(function ($q) use ($search) {
-                    $q->where('awb', 'like', "%{$search}%")
-                      ->orWhere('notes', 'like', "%{$search}%");
-                });
-            })
-            ->when($status, function ($query, $status) {
-                $query->where('status', $status);
-            })
-            ->when($dateFrom, function ($query, $dateFrom) {
-                $query->whereDate('shipping_date', '>=', $dateFrom);
-            })
-            ->when($dateTo, function ($query, $dateTo) {
-                $query->whereDate('shipping_date', '<=', $dateTo);
-            })
-            ->orderBy('shipping_date', 'desc')
-            ->orderBy('created_at', 'desc')
-            ->paginate(10)
-            ->withQueryString();
-
+        $datatable = new ShipmentTable();
         return Inertia::render('shipments/Index', [
-            'shipments' => $shipments,
-            'filters' => [
-                'search' => $search,
-                'status' => $status,
-                'date_from' => $dateFrom,
-                'date_to' => $dateTo,
-            ],
-            'statuses' => ['Draft', 'In Progress', 'Completed', 'Cancelled'],
+            'datatable' => $datatable->make()
         ]);
     }
 

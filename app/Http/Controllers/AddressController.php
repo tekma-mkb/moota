@@ -6,6 +6,7 @@ use App\Http\Requests\StoreAddressRequest;
 use App\Http\Requests\UpdateAddressRequest;
 use App\Models\Address;
 use App\Models\Customer;
+use App\Tables\AddressTable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -16,23 +17,11 @@ class AddressController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(Request $request): Response
+    public function index(): Response
     {
-        $search = trim((string) $request->input('search', '')) ?: null;
-
-        $addresses = Address::query()
-            ->with('customer:id,name')
-            ->search($search)
-            ->orderByDesc('is_primary')
-            ->orderBy('title')
-            ->paginate(10)
-            ->withQueryString();
-
+        $datatable = new AddressTable();
         return Inertia::render('addresses/Index', [
-            'addresses' => $addresses,
-            'filters' => [
-                'search' => $search,
-            ],
+            'datatable' => $datatable->make()
         ]);
     }
 

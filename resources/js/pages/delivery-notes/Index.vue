@@ -1,49 +1,22 @@
 <script setup lang="ts">
 import DeliveryNoteController from '@/actions/App/Http/Controllers/DeliveryNoteController';
 import DataTable from '@/components/DataTable.vue';
+import FlashAlert from '@/components/FlashAlert.vue';
+import ErpNextDocname from '@/components/ErpNextDocname.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { create as createDeliveryNote, index as indexDeliveryNotes, edit as editDeliveryNote, show as showDeliveryNote, pull as pullDeliveryNotes } from '@/routes/delivery-notes';
 import { Form, Head, Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
-import { ExternalLink } from 'lucide-vue-next';
 
-import type { AppPageProps, BreadcrumbItem } from '@/types';
+import type { AppPageProps, BreadcrumbItem, DataTableResponse } from '@/types';
 
 const page = usePage<AppPageProps<{
-    datatable: {
-        rows: any[];
-        columns: any[];
-        meta: {
-            page: number;
-            perPage: number;
-            total: number;
-            from: number;
-            to: number;
-        };
-        sort: {
-            sortBy: string | null;
-            sortDirection: 'asc' | 'desc' | null;
-        };
-        search: string | null;
-        filters: Record<string, any>;
-    };
+    datatable: DataTableResponse
 }>>();
-
 const datatable = computed(() => page.props.datatable);
-const erpNextBaseUrl = computed(() => page.props.settings.erpnext.base_url);
-
-const getErpNextDocumentUrl = (docname: string) => {
-    if (!erpNextBaseUrl.value || !docname) {
-        return undefined;
-    }
-    return `${erpNextBaseUrl.value}/app/delivery-note/${docname}`;
-};
-
-const activeSearch = computed(() => datatable.value.search ?? '');
 const activeStatus = computed(() => datatable.value.filters?.status ?? null);
-const flash = computed(() => page.props.flash);
 
 const getStatusBadgeClass = (status: string) => {
     switch (status) {
@@ -76,31 +49,6 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
-const resolveFlashClasses = (type: string | null | undefined): string => {
-    switch (type) {
-        case 'success':
-            return 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-900/20 dark:text-emerald-200';
-        case 'warning':
-            return 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/60 dark:bg-amber-900/20 dark:text-amber-200';
-        case 'error':
-            return 'border-red-200 bg-red-50 text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200';
-        default:
-            return 'border-primary/30 bg-primary/10 text-primary-700 dark:border-primary/40 dark:bg-primary/10 dark:text-primary-200';
-    }
-};
-
-const flashAlert = computed(() => {
-    const message = flash.value?.message;
-
-    if (!message) {
-        return null;
-    }
-
-    return {
-        message,
-        classes: resolveFlashClasses(flash.value?.type),
-    };
-});
 </script>
 
 <template>
@@ -152,39 +100,11 @@ const flashAlert = computed(() => {
                 </div>
             </div>
 
-            <Transition
-                enter-active-class="transition ease-in-out"
-                enter-from-class="opacity-0 -translate-y-1"
-                leave-active-class="transition ease-in-out"
-                leave-to-class="opacity-0 -translate-y-1"
-            >
-                <div
-                    v-if="flashAlert"
-                    class="rounded-md border px-4 py-3 text-sm shadow-sm"
-                    :class="flashAlert.classes"
-                >
-                    {{ flashAlert.message }}
-                </div>
-            </Transition>
+            <FlashAlert />
 
             <DataTable :table="datatable">
                 <template #cell-erpnext_docname="{ row, value }">
-                    <div v-if="value" class="flex items-center gap-2">
-                        <span class="font-mono text-xs bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-200 px-2 py-1 rounded">
-                            {{ value }}
-                        </span>
-                        <Link
-                            v-if="getErpNextDocumentUrl(value)"
-                            :href="getErpNextDocumentUrl(value)"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="inline-flex items-center justify-center rounded-md border border-input bg-background p-1 text-xs font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                            title="Open in ERPNext"
-                        >
-                            <ExternalLink class="h-3 w-3" />
-                        </Link>
-                    </div>
-                    <span v-else class="italic text-muted-foreground/70">Not synced</span>
+                    <ErpNextDocname :docname="value" doctype="delivery-note" />
                 </template>
 
                 <template #cell-customer_name="{ row, value }">
