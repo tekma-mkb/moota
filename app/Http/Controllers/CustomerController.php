@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreCustomerRequest;
 use App\Http\Requests\UpdateCustomerRequest;
 use App\Models\Customer;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -79,5 +80,25 @@ class CustomerController extends Controller
         $customer->delete();
 
         return to_route('customers.index');
+    }
+
+    /**
+     * Search for customers (for autocomplete).
+     */
+    public function search(Request $request): JsonResponse
+    {
+        $search = trim((string) $request->input('search', ''));
+
+        if (strlen($search) < 2) {
+            return response()->json(['data' => []]);
+        }
+
+        $customers = Customer::query()
+            ->where('name', 'like', "%{$search}%")
+            ->orderBy('name')
+            ->limit(20)
+            ->get(['id', 'name']);
+
+        return response()->json(['data' => $customers]);
     }
 }

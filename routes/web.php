@@ -25,6 +25,7 @@ Route::get('dashboard', function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('customers/pull', CustomerPullController::class)->name('customers.pull');
+    Route::get('customers/search', [CustomerController::class, 'search'])->name('customers.search');
     Route::post('addresses/pull', AddressPullController::class)->name('addresses.pull');
     Route::post('items/pull', ItemPullController::class)->name('items.pull');
     Route::post('delivery-notes/pull', DeliveryNotePullController::class)->name('delivery-notes.pull');

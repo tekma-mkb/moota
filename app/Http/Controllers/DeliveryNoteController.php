@@ -8,6 +8,7 @@ use App\Models\Customer;
 use App\Models\Address;
 use App\Models\DeliveryNote;
 use App\Models\Item;
+use App\Tables\DeliveryNoteTable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,34 +20,11 @@ class DeliveryNoteController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(Request $request): Response
+    public function index()
     {
-        $search = trim((string) $request->input('search', '')) ?: null;
-        $status = $request->input('status');
-
-        $deliveryNotes = DeliveryNote::query()
-            ->with(['customer', 'shippingAddress', 'deliveryNoteItems'])
-            ->when($search, function ($query, $search) {
-                $query->where(function ($q) use ($search) {
-                    $q->where('erpnext_docname', 'like', "%{$search}%")
-                      ->orWhere('notes', 'like', "%{$search}%");
-                });
-            })
-            ->when($status, function ($query, $status) {
-                $query->where('status', $status);
-            })
-            ->orderBy('delivery_date', 'desc')
-            ->orderBy('created_at', 'desc')
-            ->paginate(10)
-            ->withQueryString();
-
+        $datatable = new DeliveryNoteTable();
         return Inertia::render('delivery-notes/Index', [
-            'deliveryNotes' => $deliveryNotes,
-            'filters' => [
-                'search' => $search,
-                'status' => $status,
-            ],
-            'statuses' => ['Draft', 'To Bill', 'Completed', 'Return Issued', 'Cancelled', 'Closed'],
+            'datatable' => $datatable->make()
         ]);
     }
 
