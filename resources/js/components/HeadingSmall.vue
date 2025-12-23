@@ -8,10 +8,15 @@ defineProps<Props>();
 </script>
 
 <template>
-    <header>
-        <h3 class="mb-0.5 text-base font-medium">{{ title }}</h3>
-        <p v-if="description" class="text-sm text-muted-foreground">
-            {{ description }}
-        </p>
+    <header class="flex items-center justify-between">
+        <div>
+            <h3 class="mb-0.5 text-base font-medium">{{ title }}</h3>
+            <p v-if="description" class="text-sm text-muted-foreground">
+                {{ description }}
+            </p>
+        </div>
+        <div v-if="$slots.actions" class="flex items-center gap-2">
+            <slot name="actions" />
+        </div>
     </header>
 </template>

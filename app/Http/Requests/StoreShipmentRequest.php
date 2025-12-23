@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class StoreShipmentRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        return [
+            'awb' => 'sometimes|string|size:10|unique:shipments,awb|regex:/^[A-Z0-9]+$/',
+            'status' => 'required|in:Draft,In Progress,Completed,Cancelled',
+            'shipping_date' => 'required|date',
+            'notes' => 'nullable|string',
+            'stops' => 'required|array|min:1',
+            'stops.*.customer_id' => 'required|exists:customers,id',
+            'stops.*.address_id' => 'required|exists:addresses,id',
+            'stops.*.delivery_note_id' => 'nullable|exists:delivery_notes,id',
+            'stops.*.contact_person' => 'nullable|string|max:255',
+            'stops.*.contact_phone' => 'nullable|string|max:255',
+            'stops.*.sequence' => 'required|integer|min:1',
+            'stops.*.type' => 'required|in:pickup,drop-off',
+            'stops.*.status' => 'nullable|in:pending,picked up,delivered,canceled',
+            'stops.*.stop_notes' => 'nullable|string',
+            'stops.*.items' => 'required|array|min:1',
+            'stops.*.items.*.item_id' => 'required|exists:items,id',
+            'stops.*.items.*.qty' => 'required|integer|min:1',
+            'stops.*.items.*.action' => 'required|in:pickup,dropoff,transfer',
+            'stops.*.items.*.status' => 'nullable|in:pending,completed,canceled',
+            'stops.*.items.*.item_notes' => 'nullable|string',
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'stops.required' => 'At least one stop is required.',
+            'stops.min' => 'At least one stop is required.',
+            'stops.*.items.required' => 'Each stop must have at least one item.',
+            'stops.*.items.min' => 'Each stop must have at least one item.',
+            'awb.regex' => 'The AWB must contain only uppercase letters and numbers.',
+            'awb.size' => 'The AWB must be exactly 10 characters.',
+        ];
+    }
+}
