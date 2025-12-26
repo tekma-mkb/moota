@@ -55,9 +55,18 @@ class ShipmentService extends BaseService
     {
         return [
             'items' => $this->repository->getItemsForForm()->toArray(),
-            'delivery_notes' => $this->repository->getForForm()->toArray(),
+            'delivery_notes' => $this->getDeliveryNotesForForm(),
             'statuses' => ['Draft', 'In Progress', 'Completed', 'Cancelled'],
         ];
+    }
+
+    private function getDeliveryNotesForForm(): array
+    {
+        return \App\Models\DeliveryNote::with(['customer:id,name', 'shippingAddress:id,title,customer_id'])
+            ->select(['id', 'customer_id', 'shipping_address_id', 'posting_date', 'status'])
+            ->where('status', '!=', 'Cancelled')
+            ->get()
+            ->toArray();
     }
 
     public function updateShipmentWithStops(int $id, array $shipmentData, array $stopsData): array
