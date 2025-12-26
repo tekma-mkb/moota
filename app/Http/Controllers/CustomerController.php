@@ -73,6 +73,11 @@ class CustomerController extends Controller
         return to_route('customers.index');
     }
 
+    public function show(Customer $customer) : JsonResponse {
+        $customer = $customer->load('addresses');
+        return response()->json(['data' => $customer]);
+    }
+
     /**
      * Search for customers (for autocomplete).
      */
@@ -80,15 +85,14 @@ class CustomerController extends Controller
     {
         $search = trim((string) $request->input('search', ''));
 
-        if (strlen($search) < 2) {
-            return response()->json(['data' => []]);
-        }
-
-        $customers = Customer::query()
-            ->where('name', 'like', "%{$search}%")
+        $query = Customer::query()
+            ->when($search, function ($q) use ($search) {
+                return $q->where('name', 'like', "%{$search}%");
+            })
             ->orderBy('name')
-            ->limit(20)
-            ->get(['id', 'name']);
+            ->limit(20);
+
+        $customers = $query->get(['id', 'name']);
 
         return response()->json(['data' => $customers]);
     }

@@ -19,7 +19,7 @@ class ShipmentStop extends Model
         'contact_person',
         'contact_phone',
         'sequence',
-        'type',
+        'is_origin',
         'status',
         'actual_arrival_time',
         'stop_notes',
@@ -83,12 +83,8 @@ class ShipmentStop extends Model
         };
     }
 
-    public function getFormattedTypeAttribute(): array
+    public function getIsOriginLabelAttribute(): string
     {
-        return match($this->type) {
-            'pickup' => ['text' => 'Pickup', 'color' => 'blue'],
-            'drop-off' => ['text' => 'Drop-off', 'color' => 'orange'],
-            default => ['text' => $this->type, 'color' => 'gray'],
-        };
+        return $this->is_origin ? 'Origin' : 'Destination';
     }
 }

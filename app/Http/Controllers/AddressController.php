@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateAddressRequest;
 use App\Models\Address;
 use App\Models\Customer;
 use App\Tables\AddressTable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -98,5 +99,29 @@ class AddressController extends Controller
                 'name' => $customer->name,
             ])
             ->all();
+    }
+
+    /**
+     * Search for addresses (for autocomplete).
+     */
+    public function search(Request $request): JsonResponse
+    {
+        $search = trim((string) $request->input('search', ''));
+        $customerId = $request->input('customer_id');
+
+        $query = Address::query()
+            ->with('customer:id,name')
+            ->when($search, function ($q) use ($search) {
+                return $q->where('title', 'like', "%{$search}%");
+            })
+            ->when($customerId, function ($q) use ($customerId) {
+                return $q->where('customer_id', $customerId);
+            })
+            ->orderBy('title')
+            ->limit(20);
+
+        $addresses = $query->get(['id', 'title', 'customer_id']);
+
+        return response()->json(['data' => $addresses]);
     }
 }

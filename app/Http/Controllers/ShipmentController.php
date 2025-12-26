@@ -29,8 +29,6 @@ class ShipmentController extends Controller
     public function create(): Response
     {
         return Inertia::render('shipments/Create', [
-            'customers' => Customer::orderBy('name')->get(),
-            'addresses' => Address::with('customer')->get(),
             'items' => Item::orderBy('name')->get(),
             'deliveryNotes' => DeliveryNote::with(['customer', 'shippingAddress'])->get(),
             'statuses' => ['Draft', 'In Progress', 'Completed', 'Cancelled'],
@@ -56,6 +54,7 @@ class ShipmentController extends Controller
             foreach ($stopsData as $stopData) {
                 $itemsData = $stopData['items'];
                 unset($stopData['items']);
+                unset($stopData['use_delivery_note_items']);
 
                 $stopData['shipment_id'] = $shipment->id;
                 $stopData['status'] = $stopData['status'] ?? 'pending';
@@ -106,8 +105,6 @@ class ShipmentController extends Controller
 
         return Inertia::render('shipments/Edit', [
             'shipment' => $shipment,
-            'customers' => Customer::orderBy('name')->get(),
-            'addresses' => Address::with('customer')->get(),
             'items' => Item::orderBy('name')->get(),
             'deliveryNotes' => DeliveryNote::with(['customer', 'shippingAddress'])->get(),
             'statuses' => ['Draft', 'In Progress', 'Completed', 'Cancelled'],
@@ -131,6 +128,7 @@ class ShipmentController extends Controller
             foreach ($stopsData as $stopData) {
                 $itemsData = $stopData['items'];
                 unset($stopData['items']);
+                unset($stopData['use_delivery_note_items']);
 
                 if (isset($stopData['id'])) {
                     $stop = $shipment->shipmentStops()->find($stopData['id']);
@@ -201,12 +199,13 @@ class ShipmentController extends Controller
         return response()->json([
             'customer' => $deliveryNote->customer,
             'shipping_address' => $deliveryNote->shippingAddress,
+            'contact_person' => $deliveryNote->shippingAddress->contact_name ?? $deliveryNote->customer->name ?? null,
+            'contact_phone' => $deliveryNote->shippingAddress->contact_phone ?? $deliveryNote->customer->phone ?? null,
             'items' => $deliveryNote->deliveryNoteItems->map(function ($item) {
                 return [
                     'item_id' => $item->item_id,
                     'item' => $item->item,
                     'qty' => $item->qty,
-                    'action' => 'pickup',
                     'status' => 'pending',
                     'item_notes' => null,
                 ];

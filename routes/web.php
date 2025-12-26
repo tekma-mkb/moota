@@ -27,10 +27,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('customers/pull', CustomerPullController::class)->name('customers.pull');
     Route::get('customers/search', [CustomerController::class, 'search'])->name('customers.search');
     Route::post('addresses/pull', AddressPullController::class)->name('addresses.pull');
+    Route::get('addresses/search', [AddressController::class, 'search'])->name('addresses.search');
     Route::post('items/pull', ItemPullController::class)->name('items.pull');
     Route::post('delivery-notes/pull', DeliveryNotePullController::class)->name('delivery-notes.pull');
+    Route::get('delivery-notes/search', [DeliveryNoteController::class, 'search'])->name('delivery-notes.search');
 
-    Route::resource('customers', CustomerController::class)->except(['show']);
+    Route::resource('customers', CustomerController::class);
     Route::resource('addresses', AddressController::class)->except(['show']);
     Route::resource('items', ItemController::class)->except(['show']);
     Route::resource('delivery-notes', DeliveryNoteController::class);

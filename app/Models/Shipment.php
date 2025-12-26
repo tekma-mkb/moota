@@ -41,6 +41,16 @@ class Shipment extends Model
         return $this->hasMany(ShipmentStop::class)->orderBy('sequence');
     }
 
+    public function origin(): HasMany
+    {
+        return $this->hasMany(ShipmentStop::class)->where('is_origin', true);
+    }
+
+    public function destinations(): HasMany
+    {
+        return $this->hasMany(ShipmentStop::class)->where('is_origin', false)->orderBy('sequence');
+    }
+
     public function createdBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

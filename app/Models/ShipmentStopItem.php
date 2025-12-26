@@ -14,7 +14,6 @@ class ShipmentStopItem extends Model
         'shipment_stop_id',
         'item_id',
         'qty',
-        'action',
         'status',
         'item_notes',
     ];
@@ -36,16 +35,6 @@ class ShipmentStopItem extends Model
             'completed' => ['text' => 'Completed', 'color' => 'green'],
             'canceled' => ['text' => 'Canceled', 'color' => 'red'],
             default => ['text' => $this->status, 'color' => 'gray'],
-        };
-    }
-
-    public function getFormattedActionAttribute(): array
-    {
-        return match($this->action) {
-            'pickup' => ['text' => 'Pickup', 'color' => 'blue'],
-            'dropoff' => ['text' => 'Dropoff', 'color' => 'orange'],
-            'transfer' => ['text' => 'Transfer', 'color' => 'purple'],
-            default => ['text' => $this->action, 'color' => 'gray'],
         };
     }
 }

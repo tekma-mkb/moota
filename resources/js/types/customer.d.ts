@@ -1,3 +1,5 @@
+import { Address } from "./address";
+
 export type Customer = {
     id: number;
     erpnext_docname: string | null;
@@ -5,5 +7,6 @@ export type Customer = {
     phone: string;
     created_at: string;
     updated_at: string;
+    addresses?: Address[]
 };
 
