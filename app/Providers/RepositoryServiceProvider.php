@@ -2,7 +2,6 @@
 
 namespace App\Providers;
 
-use App\Interfaces\RepositoryInterface;
 use App\Repositories\AddressRepository;
 use App\Repositories\CustomerRepository;
 use App\Repositories\DeliveryNoteRepository;
@@ -15,9 +14,12 @@ class RepositoryServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->bind(RepositoryInterface::class, function ($app) {
-            return new AddressRepository($app->make(\App\Models\Address::class));
-        });
+        $this->app->bind(AddressRepository::class);
+        $this->app->bind(CustomerRepository::class);
+        $this->app->bind(DeliveryNoteRepository::class);
+        $this->app->bind(ItemRepository::class);
+        $this->app->bind(ShipmentRepository::class);
+        $this->app->bind(UserRepository::class);
     }
 
     public function provides(): array

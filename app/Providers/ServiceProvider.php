@@ -2,7 +2,6 @@
 
 namespace App\Providers;
 
-use App\Interfaces\ServiceInterface;
 use App\Services\AddressService;
 use App\Services\CustomerService;
 use App\Services\DeliveryNoteService;
@@ -14,25 +13,11 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->bind(CustomerService::class, function ($app) {
-            return new CustomerService($app->make(CustomerRepository::class));
-        });
-
-        $this->app->bind(ItemService::class, function ($app) {
-            return new ItemService($app->make(ItemRepository::class));
-        });
-
-        $this->app->bind(AddressService::class, function ($app) {
-            return new AddressService($app->make(AddressRepository::class));
-        });
-
-        $this->app->bind(ShipmentService::class, function ($app) {
-            return new ShipmentService($app->make(ShipmentRepository::class));
-        });
-
-        $this->app->bind(DeliveryNoteService::class, function ($app) {
-            return new DeliveryNoteService($app->make(DeliveryNoteRepository::class));
-        });
+        $this->app->bind(CustomerService::class);
+        $this->app->bind(ItemService::class);
+        $this->app->bind(AddressService::class);
+        $this->app->bind(ShipmentService::class);
+        $this->app->bind(DeliveryNoteService::class);
     }
 
     public function boot(): void
