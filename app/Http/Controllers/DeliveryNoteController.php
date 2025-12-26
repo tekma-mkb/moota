@@ -9,7 +9,7 @@ use App\Models\Customer;
 use App\Models\Address;
 use App\Models\DeliveryNote;
 use App\Models\Item;
-use App\Repositories\DeliveryNoteRepository;
+use App\Services\DeliveryNoteService;
 use App\Tables\DeliveryNoteTable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -19,11 +19,11 @@ use Inertia\Inertia;
 use Inertia\Response;
 class DeliveryNoteController extends Controller
 {
-    private DeliveryNoteRepository $repository;
+    private DeliveryNoteService $service;
 
-    public function __construct(DeliveryNoteRepository $repository)
+    public function __construct(DeliveryNoteService $service)
     {
-        $this->repository = $repository;
+        $this->service = $service;
     }
     /**
      * Display a listing of the resource.
@@ -41,12 +41,9 @@ class DeliveryNoteController extends Controller
      */
     public function create(): Response
     {
-        return Inertia::render('delivery-notes/Create', [
-            'customers' => Customer::orderBy('name')->get(),
-            'addresses' => Address::with('customer')->get(),
-            'items' => Item::orderBy('name')->get(),
-            'statuses' => ['Draft', 'To Bill', 'Completed', 'Return Issued', 'Cancelled', 'Closed'],
-        ]);
+        $formData = $this->service->getFormData();
+
+        return Inertia::render('delivery-notes/Create', $formData);
     }
 
     /**
@@ -57,12 +54,11 @@ class DeliveryNoteController extends Controller
         DB::beginTransaction();
 
         try {
-            $deliveryNote = DeliveryNote::create($request->validated());
+            $deliveryNoteData = $request->validated();
+            $itemsData = $deliveryNoteData['items'];
+            unset($deliveryNoteData['items']);
 
-            // Create delivery note items
-            foreach ($request->validated()['items'] as $item) {
-                $deliveryNote->deliveryNoteItems()->create($item);
-            }
+            $this->service->createWithItems($deliveryNoteData, $itemsData);
 
             DB::commit();
 
@@ -82,10 +78,10 @@ class DeliveryNoteController extends Controller
      */
     public function show(DeliveryNote $deliveryNote): Response
     {
-        $deliveryNote = $this->repository->withRelations()->findOrFail($deliveryNote->id);
+        $deliveryNoteData = $this->service->getDeliveryNoteWithRelations($deliveryNote->id);
 
         return Inertia::render('delivery-notes/Show', [
-            'deliveryNote' => new DeliveryNoteResource($deliveryNote),
+            'deliveryNote' => $deliveryNoteData,
         ]);
     }
 
@@ -94,15 +90,12 @@ class DeliveryNoteController extends Controller
      */
     public function edit(DeliveryNote $deliveryNote): Response
     {
-        $deliveryNote = $this->repository->with('deliveryNoteItems')->findOrFail($deliveryNote->id);
+        $deliveryNoteData = $this->service->findById($deliveryNote->id);
+        $formData = $this->service->getFormData();
 
-        return Inertia::render('delivery-notes/Edit', [
-            'deliveryNote' => new DeliveryNoteResource($deliveryNote),
-            'customers' => Customer::orderBy('name')->get(),
-            'addresses' => Address::with('customer')->get(),
-            'items' => Item::orderBy('name')->get(),
-            'statuses' => ['Draft', 'To Bill', 'Completed', 'Return Issued', 'Cancelled', 'Closed'],
-        ]);
+        return Inertia::render('delivery-notes/Edit', array_merge($formData, [
+            'deliveryNote' => $deliveryNoteData,
+        ]));
     }
 
     /**
@@ -113,13 +106,11 @@ class DeliveryNoteController extends Controller
         DB::beginTransaction();
 
         try {
-            $deliveryNote->update($request->validated());
+            $deliveryNoteData = $request->validated();
+            $itemsData = $deliveryNoteData['items'];
+            unset($deliveryNoteData['items']);
 
-            // Update delivery note items
-            $deliveryNote->deliveryNoteItems()->delete();
-            foreach ($request->validated()['items'] as $item) {
-                $deliveryNote->deliveryNoteItems()->create($item);
-            }
+            $this->service->updateWithItems($deliveryNote->id, $deliveryNoteData, $itemsData);
 
             DB::commit();
 
@@ -140,7 +131,7 @@ class DeliveryNoteController extends Controller
     public function destroy(DeliveryNote $deliveryNote): RedirectResponse
     {
         try {
-            $this->repository->delete($deliveryNote->id);
+            $this->service->delete($deliveryNote->id);
 
             return to_route('delivery-notes.index')
                 ->with('success', 'Delivery note deleted successfully.');
@@ -158,17 +149,8 @@ class DeliveryNoteController extends Controller
         $search = trim((string) $request->input('search', ''));
         $customerId = $request->input('customer_id');
 
-        $deliveryNotes = $this->repository->searchForAutocomplete($search, $customerId);
+        $deliveryNotes = $this->service->searchForAutocomplete($search, $customerId);
 
-        $formattedNotes = $deliveryNotes->map(fn ($dn) => [
-            'id' => $dn->id,
-            'name' => "DN-{$dn->id} - {$dn->customer->name}",
-            'customer' => $dn->customer,
-            'shipping_address' => $dn->shippingAddress,
-            'posting_date' => $dn->posting_date,
-            'status' => $dn->status,
-        ]);
-
-        return response()->json(['data' => $formattedNotes]);
+        return response()->json(['data' => $deliveryNotes]);
     }
 }

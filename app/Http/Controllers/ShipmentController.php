@@ -11,7 +11,7 @@ use App\Models\Address;
 use App\Models\Item;
 use App\Models\Shipment;
 use App\Models\DeliveryNote;
-use App\Repositories\ShipmentRepository;
+use App\Services\ShipmentService;
 use App\Tables\ShipmentTable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,11 +21,11 @@ use Inertia\Response;
 
 class ShipmentController extends Controller
 {
-    private ShipmentRepository $repository;
+    private ShipmentService $service;
 
-    public function __construct(ShipmentRepository $repository)
+    public function __construct(ShipmentService $service)
     {
-        $this->repository = $repository;
+        $this->service = $service;
     }
     public function index(): Response
     {
@@ -37,13 +37,12 @@ class ShipmentController extends Controller
 
     public function create(): Response
     {
-        return Inertia::render('shipments/Create', [
-            'items' => $this->repository->getItemsForForm(),
-            'deliveryNotes' => $this->repository->getForForm(),
-            'statuses' => ['Draft', 'In Progress', 'Completed', 'Cancelled'],
+        $formData = $this->service->getFormData();
+
+        return Inertia::render('shipments/Create', array_merge($formData, [
             'defaultAWB' => Shipment::generateUniqueAWB(),
             'defaultShippingDate' => now()->format('Y-m-d'),
-        ]);
+        ]));
     }
 
     public function store(StoreShipmentRequest $request): RedirectResponse
@@ -58,8 +57,7 @@ class ShipmentController extends Controller
             $shipmentData['created_by'] = auth()->id();
             $shipmentData['updated_by'] = auth()->id();
 
-            $shipment = $this->repository->createWithStops($shipmentData, $stopsData);
-            $shipment->calculateTotals();
+            $this->service->createShipmentWithStops($shipmentData, $stopsData);
 
             DB::commit();
 
@@ -76,23 +74,21 @@ class ShipmentController extends Controller
 
     public function show(Shipment $shipment): Response
     {
-        $shipment = $this->repository->withRelations()->findOrFail($shipment->id);
+        $shipmentData = $this->service->getShipmentWithRelations($shipment->id);
 
         return Inertia::render('shipments/Show', [
-            'shipment' => new ShipmentResource($shipment),
+            'shipment' => $shipmentData,
         ]);
     }
 
     public function edit(Shipment $shipment): Response
     {
-        $shipment = $this->repository->with('shipmentStops.shipmentStopItems')->findOrFail($shipment->id);
+        $shipmentData = $this->service->findById($shipment->id);
+        $formData = $this->service->getFormData();
 
-        return Inertia::render('shipments/Edit', [
-            'shipment' => new ShipmentResource($shipment),
-            'items' => $this->repository->getItemsForForm(),
-            'deliveryNotes' => $this->repository->getForForm(),
-            'statuses' => ['Draft', 'In Progress', 'Completed', 'Cancelled'],
-        ]);
+        return Inertia::render('shipments/Edit', array_merge($formData, [
+            'shipment' => $shipmentData,
+        ]));
     }
 
     public function update(UpdateShipmentRequest $request, Shipment $shipment): RedirectResponse
@@ -169,7 +165,7 @@ class ShipmentController extends Controller
     public function destroy(Shipment $shipment): RedirectResponse
     {
         try {
-            $this->repository->delete($shipment->id);
+            $this->service->delete($shipment->id);
 
             return to_route('shipments.index')
                 ->with('success', 'Shipment deleted successfully.');

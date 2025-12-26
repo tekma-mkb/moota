@@ -6,7 +6,7 @@ use App\Http\Requests\StoreItemRequest;
 use App\Http\Requests\UpdateItemRequest;
 use App\Http\Resources\ItemResource;
 use App\Models\Item;
-use App\Repositories\ItemRepository;
+use App\Services\ItemService;
 use App\Tables\ItemTable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,11 +15,11 @@ use Inertia\Response;
 
 class ItemController extends Controller
 {
-    private ItemRepository $repository;
+    private ItemService $service;
 
-    public function __construct(ItemRepository $repository)
+    public function __construct(ItemService $service)
     {
-        $this->repository = $repository;
+        $this->service = $service;
     }
     /**
      * Display a listing of the resource.
@@ -45,7 +45,7 @@ class ItemController extends Controller
      */
     public function store(StoreItemRequest $request): RedirectResponse
     {
-        $this->repository->create($request->validated());
+        $this->service->create($request->validated());
 
         return to_route('items.index');
     }
@@ -55,10 +55,10 @@ class ItemController extends Controller
      */
     public function edit(Item $item): Response
     {
-        $item = $this->repository->findOrFail($item->id);
+        $itemData = $this->service->findById($item->id);
 
         return Inertia::render('items/Edit', [
-            'item' => new ItemResource($item),
+            'item' => $itemData,
         ]);
     }
 
@@ -67,7 +67,7 @@ class ItemController extends Controller
      */
     public function update(UpdateItemRequest $request, Item $item): RedirectResponse
     {
-        $this->repository->update($item->id, $request->validated());
+        $this->service->update($item->id, $request->validated());
 
         return to_route('items.index');
     }
@@ -77,7 +77,7 @@ class ItemController extends Controller
      */
     public function destroy(Item $item): RedirectResponse
     {
-        $this->repository->delete($item->id);
+        $this->service->delete($item->id);
 
         return to_route('items.index');
     }
