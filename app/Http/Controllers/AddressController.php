@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateAddressRequest;
 use App\Http\Resources\AddressResource;
 use App\Models\Address;
 use App\Models\Customer;
+use App\Repositories\AddressRepository;
 use App\Tables\AddressTable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -16,6 +17,12 @@ use Inertia\Response;
 
 class AddressController extends Controller
 {
+    private AddressRepository $repository;
+
+    public function __construct(AddressRepository $repository)
+    {
+        $this->repository = $repository;
+    }
     /**
      * Display a listing of the resource.
      */
@@ -33,7 +40,7 @@ class AddressController extends Controller
     public function create(): Response
     {
         return Inertia::render('addresses/Create', [
-            'customers' => $this->customerOptions(),
+            'customers' => $this->repository->getCustomerOptions(),
         ]);
     }
 
@@ -42,7 +49,7 @@ class AddressController extends Controller
      */
     public function store(StoreAddressRequest $request): RedirectResponse
     {
-        Address::create($request->validated());
+        $this->repository->create($request->validated());
 
         return to_route('addresses.index')->with('flash', [
             'type' => 'success',
@@ -55,9 +62,11 @@ class AddressController extends Controller
      */
     public function edit(Address $address): Response
     {
+        $address = $this->repository->withCustomer()->findOrFail($address->id);
+
         return Inertia::render('addresses/Edit', [
-            'address' => new AddressResource($address->load('customer:id,name')),
-            'customers' => $this->customerOptions(),
+            'address' => new AddressResource($address),
+            'customers' => $this->repository->getCustomerOptions(),
         ]);
     }
 
@@ -66,7 +75,7 @@ class AddressController extends Controller
      */
     public function update(UpdateAddressRequest $request, Address $address): RedirectResponse
     {
-        $address->update($request->validated());
+        $this->repository->update($address->id, $request->validated());
 
         return back()->with('flash', [
             'type' => 'success',
@@ -79,7 +88,7 @@ class AddressController extends Controller
      */
     public function destroy(Address $address): RedirectResponse
     {
-        $address->delete();
+        $this->repository->delete($address->id);
 
         return to_route('addresses.index')->with('flash', [
             'type' => 'success',
@@ -87,20 +96,6 @@ class AddressController extends Controller
         ]);
     }
 
-    /**
-     * @return array<int, array{id: int, name: string}>
-     */
-    private function customerOptions(): array
-    {
-        return Customer::query()
-            ->orderBy('name')
-            ->get(['id', 'name'])
-            ->map(fn (Customer $customer) => [
-                'id' => $customer->id,
-                'name' => $customer->name,
-            ])
-            ->all();
-    }
 
     /**
      * Search for addresses (for autocomplete).
@@ -110,18 +105,7 @@ class AddressController extends Controller
         $search = trim((string) $request->input('search', ''));
         $customerId = $request->input('customer_id');
 
-        $query = Address::query()
-            ->with('customer:id,name')
-            ->when($search, function ($q) use ($search) {
-                return $q->where('title', 'like', "%{$search}%");
-            })
-            ->when($customerId, function ($q) use ($customerId) {
-                return $q->where('customer_id', $customerId);
-            })
-            ->orderBy('title')
-            ->limit(20);
-
-        $addresses = $query->get(['id', 'title', 'customer_id']);
+        $addresses = $this->repository->searchByTitle($search, $customerId);
 
         return response()->json(['data' => $addresses]);
     }

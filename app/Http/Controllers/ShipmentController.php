@@ -11,6 +11,7 @@ use App\Models\Address;
 use App\Models\Item;
 use App\Models\Shipment;
 use App\Models\DeliveryNote;
+use App\Repositories\ShipmentRepository;
 use App\Tables\ShipmentTable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,6 +21,12 @@ use Inertia\Response;
 
 class ShipmentController extends Controller
 {
+    private ShipmentRepository $repository;
+
+    public function __construct(ShipmentRepository $repository)
+    {
+        $this->repository = $repository;
+    }
     public function index(): Response
     {
         $datatable = new ShipmentTable();
@@ -87,14 +94,7 @@ class ShipmentController extends Controller
 
     public function show(Shipment $shipment): Response
     {
-        $shipment->load([
-            'createdBy',
-            'updatedBy',
-            'shipmentStops.customer',
-            'shipmentStops.address',
-            'shipmentStops.deliveryNote',
-            'shipmentStops.shipmentStopItems.item'
-        ]);
+        $shipment = $this->repository->withRelations()->findOrFail($shipment->id);
 
         return Inertia::render('shipments/Show', [
             'shipment' => new ShipmentResource($shipment),
@@ -103,7 +103,7 @@ class ShipmentController extends Controller
 
     public function edit(Shipment $shipment): Response
     {
-        $shipment->load('shipmentStops.shipmentStopItems');
+        $shipment = $this->repository->with('shipmentStops.shipmentStopItems')->findOrFail($shipment->id);
 
         return Inertia::render('shipments/Edit', [
             'shipment' => new ShipmentResource($shipment),
@@ -184,7 +184,7 @@ class ShipmentController extends Controller
     public function destroy(Shipment $shipment): RedirectResponse
     {
         try {
-            $shipment->delete();
+            $this->repository->delete($shipment->id);
 
             return to_route('shipments.index')
                 ->with('success', 'Shipment deleted successfully.');

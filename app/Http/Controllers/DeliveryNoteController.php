@@ -9,6 +9,7 @@ use App\Models\Customer;
 use App\Models\Address;
 use App\Models\DeliveryNote;
 use App\Models\Item;
+use App\Repositories\DeliveryNoteRepository;
 use App\Tables\DeliveryNoteTable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -18,6 +19,12 @@ use Inertia\Inertia;
 use Inertia\Response;
 class DeliveryNoteController extends Controller
 {
+    private DeliveryNoteRepository $repository;
+
+    public function __construct(DeliveryNoteRepository $repository)
+    {
+        $this->repository = $repository;
+    }
     /**
      * Display a listing of the resource.
      */
@@ -75,11 +82,7 @@ class DeliveryNoteController extends Controller
      */
     public function show(DeliveryNote $deliveryNote): Response
     {
-        $deliveryNote->load([
-            'customer',
-            'shippingAddress',
-            'deliveryNoteItems.item'
-        ]);
+        $deliveryNote = $this->repository->withRelations()->findOrFail($deliveryNote->id);
 
         return Inertia::render('delivery-notes/Show', [
             'deliveryNote' => new DeliveryNoteResource($deliveryNote),
@@ -91,7 +94,7 @@ class DeliveryNoteController extends Controller
      */
     public function edit(DeliveryNote $deliveryNote): Response
     {
-        $deliveryNote->load('deliveryNoteItems');
+        $deliveryNote = $this->repository->with('deliveryNoteItems')->findOrFail($deliveryNote->id);
 
         return Inertia::render('delivery-notes/Edit', [
             'deliveryNote' => new DeliveryNoteResource($deliveryNote),
@@ -137,7 +140,7 @@ class DeliveryNoteController extends Controller
     public function destroy(DeliveryNote $deliveryNote): RedirectResponse
     {
         try {
-            $deliveryNote->delete();
+            $this->repository->delete($deliveryNote->id);
 
             return to_route('delivery-notes.index')
                 ->with('success', 'Delivery note deleted successfully.');
@@ -155,34 +158,17 @@ class DeliveryNoteController extends Controller
         $search = trim((string) $request->input('search', ''));
         $customerId = $request->input('customer_id');
 
-        $query = DeliveryNote::query()
-            ->with(['customer:id,name', 'shippingAddress:id,title,customer_id'])
-            ->where('status', '!=', 'Cancelled')
-            ->when($search, function ($q) use ($search) {
-                $q->where(function ($query) use ($search) {
-                    $query->where('id', 'like', "%{$search}%")
-                        ->orWhereHas('customer', function ($customerQuery) use ($search) {
-                            $customerQuery->where('name', 'like', "%{$search}%");
-                        });
-                });
-            })
-            ->when($customerId, function ($q) use ($customerId) {
-                return $q->where('customer_id', $customerId);
-            })
-            ->orderBy('created_at', 'desc')
-            ->limit(20);
+        $deliveryNotes = $this->repository->searchForAutocomplete($search, $customerId);
 
-        $deliveryNotes = $query
-            ->get(['id', 'customer_id', 'shipping_address_id', 'posting_date', 'status'])
-            ->map(fn ($dn) => [
-                'id' => $dn->id,
-                'name' => "DN-{$dn->id} - {$dn->customer->name}",
-                'customer' => $dn->customer,
-                'shipping_address' => $dn->shippingAddress,
-                'posting_date' => $dn->posting_date,
-                'status' => $dn->status,
-            ]);
+        $formattedNotes = $deliveryNotes->map(fn ($dn) => [
+            'id' => $dn->id,
+            'name' => "DN-{$dn->id} - {$dn->customer->name}",
+            'customer' => $dn->customer,
+            'shipping_address' => $dn->shippingAddress,
+            'posting_date' => $dn->posting_date,
+            'status' => $dn->status,
+        ]);
 
-        return response()->json(['data' => $deliveryNotes]);
+        return response()->json(['data' => $formattedNotes]);
     }
 }

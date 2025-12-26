@@ -6,6 +6,7 @@ use App\Http\Requests\StoreCustomerRequest;
 use App\Http\Requests\UpdateCustomerRequest;
 use App\Http\Resources\CustomerResource;
 use App\Models\Customer;
+use App\Repositories\CustomerRepository;
 use App\Tables\CustomerTable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -15,6 +16,12 @@ use Inertia\Response;
 
 class CustomerController extends Controller
 {
+    private CustomerRepository $repository;
+
+    public function __construct(CustomerRepository $repository)
+    {
+        $this->repository = $repository;
+    }
     /**
      * Display a listing of the resource.
      */
@@ -39,7 +46,7 @@ class CustomerController extends Controller
      */
     public function store(StoreCustomerRequest $request): RedirectResponse
     {
-        Customer::create($request->validated());
+        $this->repository->create($request->validated());
 
         return to_route('customers.index');
     }
@@ -49,6 +56,8 @@ class CustomerController extends Controller
      */
     public function edit(Customer $customer): Response
     {
+        $customer = $this->repository->findOrFail($customer->id);
+
         return Inertia::render('customers/Edit', [
             'customer' => new CustomerResource($customer),
         ]);
@@ -59,7 +68,7 @@ class CustomerController extends Controller
      */
     public function update(UpdateCustomerRequest $request, Customer $customer): RedirectResponse
     {
-        $customer->update($request->validated());
+        $this->repository->update($customer->id, $request->validated());
 
         return to_route('customers.index');
     }
@@ -69,31 +78,21 @@ class CustomerController extends Controller
      */
     public function destroy(Customer $customer): RedirectResponse
     {
-        $customer->delete();
+        $this->repository->delete($customer->id);
 
         return to_route('customers.index');
     }
 
     public function show(Customer $customer) : JsonResponse {
-        $customer = $customer->load('addresses');
+        $customer = $this->repository->withAddresses()->findOrFail($customer->id);
         return response()->json(['data' => new CustomerResource($customer)]);
     }
 
-    /**
-     * Search for customers (for autocomplete).
-     */
     public function search(Request $request): JsonResponse
     {
         $search = trim((string) $request->input('search', ''));
 
-        $query = Customer::query()
-            ->when($search, function ($q) use ($search) {
-                return $q->where('name', 'like', "%{$search}%");
-            })
-            ->orderBy('name')
-            ->limit(20);
-
-        $customers = $query->get(['id', 'name']);
+        $customers = $this->repository->getForAutocomplete($search);
 
         return response()->json(['data' => $customers]);
     }

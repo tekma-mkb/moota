@@ -6,6 +6,7 @@ use App\Http\Requests\StoreItemRequest;
 use App\Http\Requests\UpdateItemRequest;
 use App\Http\Resources\ItemResource;
 use App\Models\Item;
+use App\Repositories\ItemRepository;
 use App\Tables\ItemTable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,6 +15,12 @@ use Inertia\Response;
 
 class ItemController extends Controller
 {
+    private ItemRepository $repository;
+
+    public function __construct(ItemRepository $repository)
+    {
+        $this->repository = $repository;
+    }
     /**
      * Display a listing of the resource.
      */
@@ -38,7 +45,7 @@ class ItemController extends Controller
      */
     public function store(StoreItemRequest $request): RedirectResponse
     {
-        Item::create($request->validated());
+        $this->repository->create($request->validated());
 
         return to_route('items.index');
     }
@@ -48,6 +55,8 @@ class ItemController extends Controller
      */
     public function edit(Item $item): Response
     {
+        $item = $this->repository->findOrFail($item->id);
+
         return Inertia::render('items/Edit', [
             'item' => new ItemResource($item),
         ]);
@@ -58,7 +67,7 @@ class ItemController extends Controller
      */
     public function update(UpdateItemRequest $request, Item $item): RedirectResponse
     {
-        $item->update($request->validated());
+        $this->repository->update($item->id, $request->validated());
 
         return to_route('items.index');
     }
@@ -68,7 +77,7 @@ class ItemController extends Controller
      */
     public function destroy(Item $item): RedirectResponse
     {
-        $item->delete();
+        $this->repository->delete($item->id);
 
         return to_route('items.index');
     }
