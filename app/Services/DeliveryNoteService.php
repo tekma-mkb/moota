@@ -11,6 +11,17 @@ class DeliveryNoteService extends BaseService
         parent::__construct($repository);
     }
 
+    public function prepareDeliveryNoteData(array $validatedData): array
+    {
+        $itemsData = $validatedData['items'] ?? [];
+        unset($validatedData['items']);
+
+        return [
+            'delivery_note_data' => $validatedData,
+            'items_data' => $itemsData,
+        ];
+    }
+
     public function createWithItems(array $deliveryNoteData, array $itemsData): array
     {
         $deliveryNote = $this->repository->create($deliveryNoteData);

@@ -15,7 +15,34 @@ class ShipmentService extends BaseService
     {
         $shipment = $this->repository->createWithStops($shipmentData, $stopsData);
         $shipment->calculateTotals();
-        return $shipment->load(['createdBy', 'updatedBy'])->toArray();
+        return $shipment->load(['createdBy', 'updatedBy', 'shipmentStops', 'shipmentStops.customer', 'shipmentStops.address'])->toArray();
+    }
+
+    public function prepareShipmentData(array $validatedData, int $userId): array
+    {
+        $stopsData = $validatedData['stops'] ?? [];
+        unset($validatedData['stops']);
+
+        $validatedData['created_by'] = $userId;
+        $validatedData['updated_by'] = $userId;
+
+        return [
+            'shipment_data' => $validatedData,
+            'stops_data' => $stopsData,
+        ];
+    }
+
+    public function prepareUpdateData(array $validatedData, int $userId): array
+    {
+        $stopsData = $validatedData['stops'] ?? [];
+        unset($validatedData['stops']);
+
+        $validatedData['updated_by'] = $userId;
+
+        return [
+            'shipment_data' => $validatedData,
+            'stops_data' => $stopsData,
+        ];
     }
 
     public function getShipmentWithRelations(int $id): array

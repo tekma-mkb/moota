@@ -4,13 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreShipmentRequest;
 use App\Http\Requests\UpdateShipmentRequest;
-use App\Http\Resources\ShipmentResource;
-use App\Http\Resources\ShipmentStopResource;
-use App\Models\Customer;
-use App\Models\Address;
-use App\Models\Item;
 use App\Models\Shipment;
-use App\Models\DeliveryNote;
 use App\Services\ShipmentService;
 use App\Tables\ShipmentTable;
 use Illuminate\Http\RedirectResponse;
@@ -50,14 +44,8 @@ class ShipmentController extends Controller
         DB::beginTransaction();
 
         try {
-            $shipmentData = $request->validated();
-            $stopsData = $shipmentData['stops'];
-            unset($shipmentData['stops']);
-
-            $shipmentData['created_by'] = auth()->id();
-            $shipmentData['updated_by'] = auth()->id();
-
-            $this->service->createShipmentWithStops($shipmentData, $stopsData);
+            $preparedData = $this->service->prepareShipmentData($request->validated(), auth()->id());
+            $this->service->createShipmentWithStops($preparedData['shipment_data'], $preparedData['stops_data']);
 
             DB::commit();
 
@@ -96,58 +84,8 @@ class ShipmentController extends Controller
         DB::beginTransaction();
 
         try {
-            $shipmentData = $request->validated();
-            $stopsData = $shipmentData['stops'];
-            unset($shipmentData['stops']);
-
-            $shipmentData['updated_by'] = auth()->id();
-
-            $shipment->update($shipmentData);
-
-            $existingStopIds = [];
-            foreach ($stopsData as $stopData) {
-                $itemsData = $stopData['items'];
-                unset($stopData['items'], $stopData['use_delivery_note_items']);
-
-                if (isset($stopData['id'])) {
-                    $stop = $shipment->shipmentStops()->find($stopData['id']);
-                    $stop->update($stopData);
-                    $existingStopIds[] = $stop->id;
-                } else {
-                    $stopData['shipment_id'] = $shipment->id;
-                    $stopData['status'] = $stopData['status'] ?? 'pending';
-                    $stop = $shipment->shipmentStops()->create($stopData);
-                    $existingStopIds[] = $stop->id;
-                }
-
-                $existingItemIds = [];
-                $itemsToCreate = [];
-                foreach ($itemsData as $itemData) {
-                    if (isset($itemData['id'])) {
-                        $item = $stop->shipmentStopItems()->find($itemData['id']);
-                        $item->update($itemData);
-                        $existingItemIds[] = $item->id;
-                    } else {
-                        $itemData['shipment_stop_id'] = $stop->id;
-                        $itemData['status'] = $itemData['status'] ?? 'pending';
-                        $itemsToCreate[] = $itemData;
-                    }
-                }
-
-                if (!empty($itemsToCreate)) {
-                    $stop->shipmentStopItems()->createMany($itemsToCreate);
-                }
-
-                $stop->shipmentStopItems()
-                    ->whereNotIn('id', $existingItemIds)
-                    ->delete();
-            }
-
-            $shipment->shipmentStops()
-                ->whereNotIn('id', $existingStopIds)
-                ->delete();
-
-            $shipment->calculateTotals();
+            $preparedData = $this->service->prepareUpdateData($request->validated(), auth()->id());
+            $this->service->updateShipmentWithStops($shipment->id, $preparedData['shipment_data'], $preparedData['stops_data']);
 
             DB::commit();
 

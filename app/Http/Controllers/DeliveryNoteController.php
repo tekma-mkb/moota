@@ -4,11 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreDeliveryNoteRequest;
 use App\Http\Requests\UpdateDeliveryNoteRequest;
-use App\Http\Resources\DeliveryNoteResource;
-use App\Models\Customer;
-use App\Models\Address;
 use App\Models\DeliveryNote;
-use App\Models\Item;
 use App\Services\DeliveryNoteService;
 use App\Tables\DeliveryNoteTable;
 use Illuminate\Http\JsonResponse;
@@ -54,11 +50,8 @@ class DeliveryNoteController extends Controller
         DB::beginTransaction();
 
         try {
-            $deliveryNoteData = $request->validated();
-            $itemsData = $deliveryNoteData['items'];
-            unset($deliveryNoteData['items']);
-
-            $this->service->createWithItems($deliveryNoteData, $itemsData);
+            $preparedData = $this->service->prepareDeliveryNoteData($request->validated());
+            $this->service->createWithItems($preparedData['delivery_note_data'], $preparedData['items_data']);
 
             DB::commit();
 
@@ -106,11 +99,8 @@ class DeliveryNoteController extends Controller
         DB::beginTransaction();
 
         try {
-            $deliveryNoteData = $request->validated();
-            $itemsData = $deliveryNoteData['items'];
-            unset($deliveryNoteData['items']);
-
-            $this->service->updateWithItems($deliveryNote->id, $deliveryNoteData, $itemsData);
+            $preparedData = $this->service->prepareDeliveryNoteData($request->validated());
+            $this->service->updateWithItems($deliveryNote->id, $preparedData['delivery_note_data'], $preparedData['items_data']);
 
             DB::commit();
 
