@@ -8,6 +8,7 @@ import AutocompleteSelect from '@/components/ui/autocomplete/AutocompleteSelect.
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import { useLazyLoad } from '@/composables/useLazyLoad';
 
 import type { AppPageProps, BreadcrumbItem, Address, Customer, Item } from '@/types';
 
@@ -15,9 +16,20 @@ const page = usePage<AppPageProps<{
   items: Item[];
   defaultAWB: string;
   defaultShippingDate: string;
-}>>();
+  formData?: {
+    items: Item[];
+    delivery_notes: any[];
+    statuses: string[];
+  };
+}>();
+
+// Use lazy load composable
+const { isLoading: isLoadingFormData } = useLazyLoad('formData');
 
 const items = computed(() => page.props.items);
+const formData = computed(() => page.props.formData);
+const deliveryNotes = computed(() => formData.value?.delivery_notes || []);
+const statuses = computed(() => formData.value?.statuses || []);
 
 // Store customer data with their addresses
 const originCustomerData = ref<Customer | null>(null);
@@ -260,7 +272,11 @@ const getStopLabel = (stop: any) => {
             <h2 class="text-base font-semibold">Shipment Details</h2>
           </div>
 
-          <div class="p-4">
+          <div v-if="isLoadingFormData" class="p-8 text-center text-muted-foreground">
+            Loading form data...
+          </div>
+
+          <div v-else class="p-4">
             <div class="grid gap-4 md:grid-cols-2">
               <!-- Left Column - Shipment Details -->
               <div class="space-y-3">
@@ -440,6 +456,7 @@ const getStopLabel = (stop: any) => {
                   label-field="name"
                   value-field="id"
                   placeholder="Search delivery note..."
+                  :disabled="isLoadingFormData"
                 />
               </div>
 
