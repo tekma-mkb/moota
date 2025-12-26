@@ -20,7 +20,14 @@ abstract class BaseRepository implements RepositoryInterface
 
     public function all(): Collection
     {
-        return $this->model->all();
+        return $this->query->get();
+    }
+
+    public function paginate(int $perPage = 15)
+    {
+        $result = $this->query->paginate($perPage);
+        $this->resetQuery();
+        return $result;
     }
 
     public function find(int $id): ?Model

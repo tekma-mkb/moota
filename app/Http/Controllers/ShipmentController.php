@@ -38,11 +38,8 @@ class ShipmentController extends Controller
     public function create(): Response
     {
         return Inertia::render('shipments/Create', [
-            'items' => Item::select(['id', 'name', 'uom', 'weight', 'dimension'])->orderBy('name')->get(),
-            'deliveryNotes' => DeliveryNote::with(['customer:id,name', 'shippingAddress:id,title,customer_id'])
-                ->select(['id', 'customer_id', 'shipping_address_id', 'posting_date', 'status'])
-                ->where('status', '!=', 'Cancelled')
-                ->get(),
+            'items' => $this->repository->getItemsForForm(),
+            'deliveryNotes' => $this->repository->getForForm(),
             'statuses' => ['Draft', 'In Progress', 'Completed', 'Cancelled'],
             'defaultAWB' => Shipment::generateUniqueAWB(),
             'defaultShippingDate' => now()->format('Y-m-d'),
@@ -61,26 +58,7 @@ class ShipmentController extends Controller
             $shipmentData['created_by'] = auth()->id();
             $shipmentData['updated_by'] = auth()->id();
 
-            $shipment = Shipment::create($shipmentData);
-
-            foreach ($stopsData as $stopData) {
-                $itemsData = $stopData['items'];
-                unset($stopData['items'], $stopData['use_delivery_note_items']);
-
-                $stopData['shipment_id'] = $shipment->id;
-                $stopData['status'] = $stopData['status'] ?? 'pending';
-
-                $stop = $shipment->shipmentStops()->create($stopData);
-
-                $stopItems = [];
-                foreach ($itemsData as $itemData) {
-                    $itemData['shipment_stop_id'] = $stop->id;
-                    $itemData['status'] = $itemData['status'] ?? 'pending';
-                    $stopItems[] = $itemData;
-                }
-                $stop->shipmentStopItems()->createMany($stopItems);
-            }
-
+            $shipment = $this->repository->createWithStops($shipmentData, $stopsData);
             $shipment->calculateTotals();
 
             DB::commit();
@@ -111,11 +89,8 @@ class ShipmentController extends Controller
 
         return Inertia::render('shipments/Edit', [
             'shipment' => new ShipmentResource($shipment),
-            'items' => Item::select(['id', 'name', 'uom', 'weight', 'dimension'])->orderBy('name')->get(),
-            'deliveryNotes' => DeliveryNote::with(['customer:id,name', 'shippingAddress:id,title,customer_id'])
-                ->select(['id', 'customer_id', 'shipping_address_id', 'posting_date', 'status'])
-                ->where('status', '!=', 'Cancelled')
-                ->get(),
+            'items' => $this->repository->getItemsForForm(),
+            'deliveryNotes' => $this->repository->getForForm(),
             'statuses' => ['Draft', 'In Progress', 'Completed', 'Cancelled'],
         ]);
     }

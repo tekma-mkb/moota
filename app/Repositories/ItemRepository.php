@@ -12,6 +12,13 @@ class ItemRepository extends BaseRepository
         parent::__construct($model);
     }
 
+    public function getForForm(): Collection
+    {
+        return $this->model->select(['id', 'name', 'uom', 'weight', 'dimension'])
+            ->orderBy('name')
+            ->get();
+    }
+
     public function getOrderedByName(): Collection
     {
         return $this->model->orderBy('name')->get(['id', 'name', 'uom', 'weight', 'dimension']);
