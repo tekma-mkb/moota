@@ -6,8 +6,6 @@ use App\Repositories\CustomerRepository;
 
 class CustomerService extends BaseService
 {
-    protected CustomerRepository $repository;
-
     public function __construct(CustomerRepository $repository)
     {
         $this->repository = $repository;

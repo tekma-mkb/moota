@@ -6,8 +6,6 @@ use App\Repositories\ItemRepository;
 
 class ItemService extends BaseService
 {
-    protected ItemRepository $repository;
-
     public function __construct(ItemRepository $repository)
     {
         $this->repository = $repository;

@@ -6,8 +6,6 @@ use App\Repositories\AddressRepository;
 
 class AddressService extends BaseService
 {
-    protected AddressRepository $repository;
-
     public function __construct(AddressRepository $repository)
     {
         $this->repository = $repository;

@@ -6,8 +6,6 @@ use App\Repositories\DeliveryNoteRepository;
 
 class DeliveryNoteService extends BaseService
 {
-    protected DeliveryNoteRepository $repository;
-
     public function __construct(DeliveryNoteRepository $repository)
     {
         $this->repository = $repository;

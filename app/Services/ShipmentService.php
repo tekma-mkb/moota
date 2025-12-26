@@ -6,8 +6,6 @@ use App\Repositories\ShipmentRepository;
 
 class ShipmentService extends BaseService
 {
-    protected ShipmentRepository $repository;
-
     public function __construct(ShipmentRepository $repository)
     {
         $this->repository = $repository;

@@ -8,7 +8,7 @@ use Illuminate\Support\Collection;
 
 abstract class BaseService implements ServiceInterface
 {
-    protected RepositoryInterface $repository;
+    protected $repository;
 
     public function __construct(RepositoryInterface $repository)
     {
