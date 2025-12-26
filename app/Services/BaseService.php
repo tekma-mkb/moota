@@ -17,6 +17,10 @@ abstract class BaseService implements ServiceInterface
 
     public function getAll(array $filters = []): array
     {
+        if (empty($filters)) {
+            return $this->repository->all()->toArray();
+        }
+
         $query = $this->repository;
 
         foreach ($filters as $key => $value) {

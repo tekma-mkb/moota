@@ -29,6 +29,7 @@ class DeliveryNoteRepository extends BaseRepository
     public function searchForAutocomplete(string $search = '', ?int $customerId = null): Collection
     {
         return $this->model->with(['customer:id,name', 'shippingAddress:id,title,customer_id'])
+            ->select(['id', 'customer_id', 'shipping_address_id', 'posting_date', 'status'])
             ->where('status', '!=', 'Cancelled')
             ->when($search, function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
@@ -43,6 +44,6 @@ class DeliveryNoteRepository extends BaseRepository
             })
             ->orderBy('created_at', 'desc')
             ->limit(20)
-            ->get(['id', 'customer_id', 'shipping_address_id', 'posting_date', 'status']);
+            ->get();
     }
 }

@@ -15,8 +15,8 @@ class DeliveryNoteService extends BaseService
     {
         $deliveryNote = $this->repository->create($deliveryNoteData);
 
-        foreach ($itemsData as $itemData) {
-            $deliveryNote->deliveryNoteItems()->create($itemData);
+        if (!empty($itemsData)) {
+            $deliveryNote->deliveryNoteItems()->createMany($itemsData);
         }
 
         return $deliveryNote->load('deliveryNoteItems')->toArray();
@@ -28,8 +28,9 @@ class DeliveryNoteService extends BaseService
         $deliveryNote->update($deliveryNoteData);
 
         $deliveryNote->deliveryNoteItems()->delete();
-        foreach ($itemsData as $itemData) {
-            $deliveryNote->deliveryNoteItems()->create($itemData);
+
+        if (!empty($itemsData)) {
+            $deliveryNote->deliveryNoteItems()->createMany($itemsData);
         }
 
         return $deliveryNote->load('deliveryNoteItems')->toArray();
@@ -44,9 +45,11 @@ class DeliveryNoteService extends BaseService
     public function getFormData(): array
     {
         return [
-            'customers' => \App\Models\Customer::orderBy('name')->get()->toArray(),
-            'addresses' => \App\Models\Address::with('customer')->get()->toArray(),
-            'items' => \App\Models\Item::orderBy('name')->get()->toArray(),
+            'customers' => \App\Models\Customer::select(['id', 'name'])->orderBy('name')->get()->toArray(),
+            'addresses' => \App\Models\Address::select(['id', 'title', 'customer_id', 'city'])
+                ->with('customer:id,name')
+                ->get()->toArray(),
+            'items' => \App\Models\Item::select(['id', 'name', 'uom'])->orderBy('name')->get()->toArray(),
             'statuses' => ['Draft', 'To Bill', 'Completed', 'Return Issued', 'Cancelled', 'Closed'],
         ];
     }

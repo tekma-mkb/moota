@@ -20,6 +20,7 @@ class AddressRepository extends BaseRepository
     public function searchByTitle(string $search, ?int $customerId = null): Collection
     {
         return $this->model->with('customer:id,name')
+            ->select(['id', 'title', 'customer_id'])
             ->when($search, function ($query) use ($search) {
                 return $query->where('title', 'like', "%{$search}%");
             })
@@ -28,7 +29,7 @@ class AddressRepository extends BaseRepository
             })
             ->orderBy('title')
             ->limit(20)
-            ->get(['id', 'title', 'customer_id']);
+            ->get();
     }
 
     public function getCustomerOptions(): array
