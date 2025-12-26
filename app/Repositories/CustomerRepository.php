@@ -31,6 +31,6 @@ class CustomerRepository extends BaseRepository
             })
             ->orderBy('name')
             ->limit($limit)
-            ->get(['id', 'name']);
+            ->get(['id', 'name', 'erpnext_docname']);
     }
 }

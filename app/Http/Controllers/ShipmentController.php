@@ -38,8 +38,11 @@ class ShipmentController extends Controller
     public function create(): Response
     {
         return Inertia::render('shipments/Create', [
-            'items' => Item::orderBy('name')->get(),
-            'deliveryNotes' => DeliveryNote::with(['customer', 'shippingAddress'])->get(),
+            'items' => Item::select(['id', 'name', 'uom', 'weight', 'dimension'])->orderBy('name')->get(),
+            'deliveryNotes' => DeliveryNote::with(['customer:id,name', 'shippingAddress:id,title,customer_id'])
+                ->select(['id', 'customer_id', 'shipping_address_id', 'posting_date', 'status'])
+                ->where('status', '!=', 'Cancelled')
+                ->get(),
             'statuses' => ['Draft', 'In Progress', 'Completed', 'Cancelled'],
             'defaultAWB' => Shipment::generateUniqueAWB(),
             'defaultShippingDate' => now()->format('Y-m-d'),
@@ -62,19 +65,20 @@ class ShipmentController extends Controller
 
             foreach ($stopsData as $stopData) {
                 $itemsData = $stopData['items'];
-                unset($stopData['items']);
-                unset($stopData['use_delivery_note_items']);
+                unset($stopData['items'], $stopData['use_delivery_note_items']);
 
                 $stopData['shipment_id'] = $shipment->id;
                 $stopData['status'] = $stopData['status'] ?? 'pending';
 
                 $stop = $shipment->shipmentStops()->create($stopData);
 
+                $stopItems = [];
                 foreach ($itemsData as $itemData) {
                     $itemData['shipment_stop_id'] = $stop->id;
                     $itemData['status'] = $itemData['status'] ?? 'pending';
-                    $stop->shipmentStopItems()->create($itemData);
+                    $stopItems[] = $itemData;
                 }
+                $stop->shipmentStopItems()->createMany($stopItems);
             }
 
             $shipment->calculateTotals();
@@ -107,8 +111,11 @@ class ShipmentController extends Controller
 
         return Inertia::render('shipments/Edit', [
             'shipment' => new ShipmentResource($shipment),
-            'items' => Item::orderBy('name')->get(),
-            'deliveryNotes' => DeliveryNote::with(['customer', 'shippingAddress'])->get(),
+            'items' => Item::select(['id', 'name', 'uom', 'weight', 'dimension'])->orderBy('name')->get(),
+            'deliveryNotes' => DeliveryNote::with(['customer:id,name', 'shippingAddress:id,title,customer_id'])
+                ->select(['id', 'customer_id', 'shipping_address_id', 'posting_date', 'status'])
+                ->where('status', '!=', 'Cancelled')
+                ->get(),
             'statuses' => ['Draft', 'In Progress', 'Completed', 'Cancelled'],
         ]);
     }
@@ -129,8 +136,7 @@ class ShipmentController extends Controller
             $existingStopIds = [];
             foreach ($stopsData as $stopData) {
                 $itemsData = $stopData['items'];
-                unset($stopData['items']);
-                unset($stopData['use_delivery_note_items']);
+                unset($stopData['items'], $stopData['use_delivery_note_items']);
 
                 if (isset($stopData['id'])) {
                     $stop = $shipment->shipmentStops()->find($stopData['id']);
@@ -144,6 +150,7 @@ class ShipmentController extends Controller
                 }
 
                 $existingItemIds = [];
+                $itemsToCreate = [];
                 foreach ($itemsData as $itemData) {
                     if (isset($itemData['id'])) {
                         $item = $stop->shipmentStopItems()->find($itemData['id']);
@@ -152,9 +159,12 @@ class ShipmentController extends Controller
                     } else {
                         $itemData['shipment_stop_id'] = $stop->id;
                         $itemData['status'] = $itemData['status'] ?? 'pending';
-                        $item = $stop->shipmentStopItems()->create($itemData);
-                        $existingItemIds[] = $item->id;
+                        $itemsToCreate[] = $itemData;
                     }
+                }
+
+                if (!empty($itemsToCreate)) {
+                    $stop->shipmentStopItems()->createMany($itemsToCreate);
                 }
 
                 $stop->shipmentStopItems()

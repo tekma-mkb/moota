@@ -14,7 +14,7 @@ class ItemRepository extends BaseRepository
 
     public function getOrderedByName(): Collection
     {
-        return $this->model->orderBy('name')->get();
+        return $this->model->orderBy('name')->get(['id', 'name', 'uom', 'weight', 'dimension']);
     }
 
     public function searchByName(string $search): Collection

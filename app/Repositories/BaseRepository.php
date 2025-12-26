@@ -6,11 +6,13 @@ use App\Interfaces\RepositoryInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 
 abstract class BaseRepository implements RepositoryInterface
 {
     protected Model $model;
     protected Builder $query;
+    protected int $cacheTtl = 3600;
 
     public function __construct(Model $model)
     {
@@ -33,6 +35,24 @@ abstract class BaseRepository implements RepositoryInterface
         return $this->model->findOrFail($id);
     }
 
+    public function findCached(int $id): ?Model
+    {
+        return Cache::remember(
+            "{$this->getModel()->getTable()}:{$id}",
+            $this->cacheTtl,
+            fn() => $this->find($id)
+        );
+    }
+
+    public function findOrFailCached(int $id): Model
+    {
+        return Cache::remember(
+            "{$this->getModel()->getTable()}:{$id}",
+            $this->cacheTtl,
+            fn() => $this->findOrFail($id)
+        );
+    }
+
     public function create(array $data): Model
     {
         return $this->model->create($data);
@@ -42,18 +62,44 @@ abstract class BaseRepository implements RepositoryInterface
     {
         $model = $this->findOrFail($id);
         $model->update($data);
-        return $model->fresh();
+        $this->clearCache($id);
+        return $model;
     }
 
     public function delete(int $id): bool
     {
         $model = $this->findOrFail($id);
-        return $model->delete();
+        $result = $model->delete();
+        $this->clearCache($id);
+        return $result;
+    }
+
+    protected function clearCache(int $id): void
+    {
+        Cache::forget("{$this->getModel()->getTable()}:{$id}");
     }
 
     public function with(array $relations): self
     {
         $this->query->with($relations);
+        return $this;
+    }
+
+    public function withCount(array $relations): self
+    {
+        $this->query->withCount($relations);
+        return $this;
+    }
+
+    public function limit(int $limit): self
+    {
+        $this->query->limit($limit);
+        return $this;
+    }
+
+    public function offset(int $offset): self
+    {
+        $this->query->offset($offset);
         return $this;
     }
 
