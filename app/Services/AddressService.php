@@ -6,9 +6,11 @@ use App\Repositories\AddressRepository;
 
 class AddressService extends BaseService
 {
+    protected AddressRepository $repository;
+
     public function __construct(AddressRepository $repository)
     {
-        parent::__construct($repository);
+        $this->repository = $repository;
     }
 
     public function searchForAutocomplete(string $search = '', ?int $customerId = null): array

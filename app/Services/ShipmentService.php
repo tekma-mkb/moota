@@ -6,9 +6,11 @@ use App\Repositories\ShipmentRepository;
 
 class ShipmentService extends BaseService
 {
+    protected ShipmentRepository $repository;
+
     public function __construct(ShipmentRepository $repository)
     {
-        parent::__construct($repository);
+        $this->repository = $repository;
     }
 
     public function createShipmentWithStops(array $shipmentData, array $stopsData): array

@@ -6,9 +6,11 @@ use App\Repositories\CustomerRepository;
 
 class CustomerService extends BaseService
 {
+    protected CustomerRepository $repository;
+
     public function __construct(CustomerRepository $repository)
     {
-        parent::__construct($repository);
+        $this->repository = $repository;
     }
 
     public function searchForAutocomplete(string $search = '', int $limit = 20): array

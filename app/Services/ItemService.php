@@ -6,9 +6,11 @@ use App\Repositories\ItemRepository;
 
 class ItemService extends BaseService
 {
+    protected ItemRepository $repository;
+
     public function __construct(ItemRepository $repository)
     {
-        parent::__construct($repository);
+        $this->repository = $repository;
     }
 
     public function getOrderedItems(): array

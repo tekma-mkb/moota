@@ -6,9 +6,11 @@ use App\Repositories\DeliveryNoteRepository;
 
 class DeliveryNoteService extends BaseService
 {
+    protected DeliveryNoteRepository $repository;
+
     public function __construct(DeliveryNoteRepository $repository)
     {
-        parent::__construct($repository);
+        $this->repository = $repository;
     }
 
     public function prepareDeliveryNoteData(array $validatedData): array
