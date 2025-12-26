@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreDeliveryNoteRequest;
 use App\Http\Requests\UpdateDeliveryNoteRequest;
+use App\Http\Resources\DeliveryNoteResource;
 use App\Models\Customer;
 use App\Models\Address;
 use App\Models\DeliveryNote;
@@ -81,7 +82,7 @@ class DeliveryNoteController extends Controller
         ]);
 
         return Inertia::render('delivery-notes/Show', [
-            'deliveryNote' => $deliveryNote,
+            'deliveryNote' => new DeliveryNoteResource($deliveryNote),
         ]);
     }
 
@@ -93,7 +94,7 @@ class DeliveryNoteController extends Controller
         $deliveryNote->load('deliveryNoteItems');
 
         return Inertia::render('delivery-notes/Edit', [
-            'deliveryNote' => $deliveryNote,
+            'deliveryNote' => new DeliveryNoteResource($deliveryNote),
             'customers' => Customer::orderBy('name')->get(),
             'addresses' => Address::with('customer')->get(),
             'items' => Item::orderBy('name')->get(),

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreAddressRequest;
 use App\Http\Requests\UpdateAddressRequest;
+use App\Http\Resources\AddressResource;
 use App\Models\Address;
 use App\Models\Customer;
 use App\Tables\AddressTable;
@@ -55,7 +56,7 @@ class AddressController extends Controller
     public function edit(Address $address): Response
     {
         return Inertia::render('addresses/Edit', [
-            'address' => $address->load('customer:id,name'),
+            'address' => new AddressResource($address->load('customer:id,name')),
             'customers' => $this->customerOptions(),
         ]);
     }

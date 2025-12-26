@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreCustomerRequest;
 use App\Http\Requests\UpdateCustomerRequest;
+use App\Http\Resources\CustomerResource;
 use App\Models\Customer;
 use App\Tables\CustomerTable;
 use Illuminate\Http\JsonResponse;
@@ -49,7 +50,7 @@ class CustomerController extends Controller
     public function edit(Customer $customer): Response
     {
         return Inertia::render('customers/Edit', [
-            'customer' => $customer,
+            'customer' => new CustomerResource($customer),
         ]);
     }
 
@@ -75,7 +76,7 @@ class CustomerController extends Controller
 
     public function show(Customer $customer) : JsonResponse {
         $customer = $customer->load('addresses');
-        return response()->json(['data' => $customer]);
+        return response()->json(['data' => new CustomerResource($customer)]);
     }
 
     /**

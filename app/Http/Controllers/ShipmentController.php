@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreShipmentRequest;
 use App\Http\Requests\UpdateShipmentRequest;
+use App\Http\Resources\ShipmentResource;
+use App\Http\Resources\ShipmentStopResource;
 use App\Models\Customer;
 use App\Models\Address;
 use App\Models\Item;
@@ -95,7 +97,7 @@ class ShipmentController extends Controller
         ]);
 
         return Inertia::render('shipments/Show', [
-            'shipment' => $shipment,
+            'shipment' => new ShipmentResource($shipment),
         ]);
     }
 
@@ -104,7 +106,7 @@ class ShipmentController extends Controller
         $shipment->load('shipmentStops.shipmentStopItems');
 
         return Inertia::render('shipments/Edit', [
-            'shipment' => $shipment,
+            'shipment' => new ShipmentResource($shipment),
             'items' => Item::orderBy('name')->get(),
             'deliveryNotes' => DeliveryNote::with(['customer', 'shippingAddress'])->get(),
             'statuses' => ['Draft', 'In Progress', 'Completed', 'Cancelled'],

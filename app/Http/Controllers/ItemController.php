@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreItemRequest;
 use App\Http\Requests\UpdateItemRequest;
+use App\Http\Resources\ItemResource;
 use App\Models\Item;
 use App\Tables\ItemTable;
 use Illuminate\Http\RedirectResponse;
@@ -48,7 +49,7 @@ class ItemController extends Controller
     public function edit(Item $item): Response
     {
         return Inertia::render('items/Edit', [
-            'item' => $item,
+            'item' => new ItemResource($item),
         ]);
     }
 
