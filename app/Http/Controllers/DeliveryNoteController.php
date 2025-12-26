@@ -37,9 +37,9 @@ class DeliveryNoteController extends Controller
      */
     public function create(): Response
     {
-        $formData = $this->service->getFormData();
-
-        return Inertia::render('delivery-notes/Create', $formData);
+        return Inertia::render('delivery-notes/Create', $this->lazyLoad(
+            fn () => $this->service->getFormData()
+        ));
     }
 
     /**
@@ -84,11 +84,11 @@ class DeliveryNoteController extends Controller
     public function edit(DeliveryNote $deliveryNote): Response
     {
         $deliveryNoteData = $this->service->findById($deliveryNote->id);
-        $formData = $this->service->getFormData();
 
-        return Inertia::render('delivery-notes/Edit', array_merge($formData, [
-            'deliveryNote' => $deliveryNoteData,
-        ]));
+        return Inertia::render('delivery-notes/Edit', array_merge(
+            $this->lazyLoad(fn () => $this->service->getFormData(), 'formData'),
+            ['deliveryNote' => $deliveryNoteData]
+        ));
     }
 
     /**

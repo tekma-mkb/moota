@@ -39,9 +39,9 @@ class AddressController extends Controller
      */
     public function create(): Response
     {
-        return Inertia::render('addresses/Create', [
-            'customers' => $this->service->getCustomerOptions(),
-        ]);
+        return Inertia::render('addresses/Create', $this->lazyLoad(
+            fn () => ['customers' => $this->service->getCustomerOptions()]
+        ));
     }
 
     /**
@@ -64,10 +64,10 @@ class AddressController extends Controller
     {
         $addressData = $this->service->getAddressWithCustomer($address->id);
 
-        return Inertia::render('addresses/Edit', [
-            'address' => $addressData,
-            'customers' => $this->service->getCustomerOptions(),
-        ]);
+        return Inertia::render('addresses/Edit', array_merge(
+            ['address' => $addressData],
+            $this->lazyLoad(fn () => ['customers' => $this->service->getCustomerOptions()])
+        ));
     }
 
     /**

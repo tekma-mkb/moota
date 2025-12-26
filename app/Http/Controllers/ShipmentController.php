@@ -31,12 +31,13 @@ class ShipmentController extends Controller
 
     public function create(): Response
     {
-        $formData = $this->service->getFormData();
-
-        return Inertia::render('shipments/Create', array_merge($formData, [
-            'defaultAWB' => Shipment::generateUniqueAWB(),
-            'defaultShippingDate' => now()->format('Y-m-d'),
-        ]));
+        return Inertia::render('shipments/Create', array_merge(
+            $this->lazyLoad(fn () => $this->service->getFormData(), 'formData'),
+            [
+                'defaultAWB' => Shipment::generateUniqueAWB(),
+                'defaultShippingDate' => now()->format('Y-m-d'),
+            ]
+        ));
     }
 
     public function store(StoreShipmentRequest $request): RedirectResponse
@@ -72,11 +73,11 @@ class ShipmentController extends Controller
     public function edit(Shipment $shipment): Response
     {
         $shipmentData = $this->service->findById($shipment->id);
-        $formData = $this->service->getFormData();
 
-        return Inertia::render('shipments/Edit', array_merge($formData, [
-            'shipment' => $shipmentData,
-        ]));
+        return Inertia::render('shipments/Edit', array_merge(
+            $this->lazyLoad(fn () => $this->service->getFormData(), 'formData'),
+            ['shipment' => $shipmentData]
+        ));
     }
 
     public function update(UpdateShipmentRequest $request, Shipment $shipment): RedirectResponse
