@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import AutocompleteSelect from '@/components/ui/autocomplete/AutocompleteSelect.vue';
+import Autocomplete from '@/components/ui/autocomplete/Autocomplete.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
@@ -21,7 +21,7 @@ const page = usePage<AppPageProps<{
     delivery_notes: any[];
     statuses: string[];
   };
-}>();
+}>>();
 
 // Use lazy load composable
 const { isLoading: isLoadingFormData } = useLazyLoad('formData');
@@ -320,7 +320,7 @@ const getStopLabel = (stop: any) => {
 
                 <div class="space-y-2">
                   <Label for="origin_customer">Customer</Label>
-                  <AutocompleteSelect
+                  <Autocomplete
                     :model-value="form.origin_customer_id"
                     @update:model-value="updateOriginCustomer($event)"
                     route="/customers/search"
@@ -410,7 +410,7 @@ const getStopLabel = (stop: any) => {
             <div class="grid gap-3 md:grid-cols-2">
               <div class="space-y-2">
                 <Label :for="`stop-${stopIndex}-customer`">Customer</Label>
-                <AutocompleteSelect
+                <Autocomplete
                   :model-value="stop.customer_id"
                   @update:model-value="updateStopCustomer(form.stops.indexOf(stop), $event)"
                   route="/customers/search"
@@ -449,7 +449,7 @@ const getStopLabel = (stop: any) => {
 
               <div class="space-y-2">
                 <Label :for="`stop-${stopIndex}-delivery-note`">Delivery Note (Optional)</Label>
-                <AutocompleteSelect
+                <Autocomplete
                   :model-value="stop.delivery_note_id"
                   @update:model-value="handleDeliveryNoteChange(form.stops.indexOf(stop), $event)"
                   route="/delivery-notes/search"
